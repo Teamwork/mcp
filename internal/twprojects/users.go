@@ -7,12 +7,14 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/teamwork/mcp/pkg/helpers"
 	"github.com/teamwork/mcp/pkg/toolsets"
+	"github.com/teamwork/mcp/pkg/twctx"
 	"github.com/teamwork/twapi-go-sdk"
 	"github.com/teamwork/twapi-go-sdk/projects"
 )
@@ -134,6 +136,12 @@ func UserCreate(engine *twapi.Engine) toolsets.ToolWrapper {
 							{Type: "null"},
 						},
 					},
+					"profile": userProfileSchema(),
+					"private_notes": {
+						Type: "string",
+						Description: userPrivateNotesDescription + " May be dropped without an error when you are " +
+							"not in the site owner's company.",
+					},
 				},
 				Required: []string{"first_name", "last_name", "email"},
 			},
@@ -155,6 +163,8 @@ func UserCreate(engine *twapi.Engine) toolsets.ToolWrapper {
 					helpers.RestrictValues(userTypes...),
 				),
 				helpers.OptionalNumericPointerParam(&userCreateRequest.CompanyID, "company_id"),
+				helpers.OptionalPointerParam(&userCreateRequest.Profile, "profile"),
+				helpers.OptionalPointerParam(&userCreateRequest.PrivateNotes, "private_notes"),
 			)
 			if err != nil {
 				return helpers.NewToolResultTextError("invalid parameters: %s", err.Error()), nil
@@ -274,6 +284,8 @@ func parseUserBulkCreateItem(item map[string]any) (projects.UserBulkCreateReques
 			helpers.RestrictValues(userTypes...),
 		),
 		helpers.OptionalNumericPointerParam(&user.CompanyID, "company_id"),
+		helpers.OptionalPointerParam(&user.Profile, "profile"),
+		helpers.OptionalPointerParam(&user.PrivateNotes, "private_notes"),
 	)
 	if userType != nil {
 		user.Type = new(projects.UserType(*userType))
@@ -394,6 +406,13 @@ func UserUpdate(engine *twapi.Engine) toolsets.ToolWrapper {
 							"changing the type sends nothing. Contacts are never invited. Ask the user first: " +
 							"invitations go to real people and cannot be recalled.",
 					},
+					"profile": userProfileSchema(" Replaces the stored text; an empty string clears it."),
+					"private_notes": {
+						Type: "string",
+						Description: userPrivateNotesDescription + " Replaces the stored text; an empty string " +
+							"clears it. Dropped without an error unless you are a site administrator, can " +
+							"manage people or are in the site owner's company.",
+					},
 				},
 				Required: []string{"id"},
 			},
@@ -417,6 +436,8 @@ func UserUpdate(engine *twapi.Engine) toolsets.ToolWrapper {
 				),
 				helpers.OptionalNumericPointerParam(&userUpdateRequest.CompanyID, "company_id"),
 				helpers.OptionalPointerParam(&userUpdateRequest.SendInvite, "send_invite"),
+				helpers.OptionalPointerParam(&userUpdateRequest.Profile, "profile"),
+				helpers.OptionalPointerParam(&userUpdateRequest.PrivateNotes, "private_notes"),
 			)
 			if err != nil {
 				return helpers.NewToolResultTextError("invalid parameters: %s", err.Error()), nil
@@ -480,8 +501,10 @@ func UserDelete(engine *twapi.Engine) toolsets.ToolWrapper {
 func UserGet(engine *twapi.Engine) toolsets.ToolWrapper {
 	return toolsets.ToolWrapper{
 		Tool: &mcp.Tool{
-			Name:        string(MethodUserGet),
-			Description: "Get user.",
+			Name: string(MethodUserGet),
+			Description: "Get user, with their public notes (profileText) and private notes " +
+				"(privateNotesText), as stored. privateNotesText is absent when you are not in the site " +
+				"owner's company, because the API returns it to that company only.",
 			Annotations: &mcp.ToolAnnotations{
 				Title:           "Get User",
 				ReadOnlyHint:    true,
@@ -515,6 +538,8 @@ func UserGet(engine *twapi.Engine) toolsets.ToolWrapper {
 			if err != nil {
 				return helpers.NewToolResultTextError("invalid parameters: %s", err.Error()), nil
 			}
+			// A restricted installation gets no notes about a person.
+			userGetRequest.Filters.FullProfile = !twctx.IsRestrictedData(ctx)
 
 			if len(userGetRequest.Fields.User) > 0 {
 				return helpers.NewRawToolResult(ctx, engine, userGetRequest, "failed to get user",
@@ -544,6 +569,19 @@ func UserGet(engine *twapi.Engine) toolsets.ToolWrapper {
 				),
 			}, nil
 		},
+	}
+}
+
+const userPrivateNotesDescription = "The user's private notes, in Markdown. Only people in the " +
+	"site owner's company can read them."
+
+// userProfileSchema describes the user's public notes, which the API calls
+// the profile.
+func userProfileSchema(extra ...string) *jsonschema.Schema {
+	return &jsonschema.Schema{
+		Type: "string",
+		Description: "The user's public notes (their profile), in Markdown. Everyone who can see the user " +
+			"can read them." + strings.Join(extra, ""),
 	}
 }
 
@@ -684,6 +722,12 @@ func UserList(engine *twapi.Engine) toolsets.ToolWrapper {
 			if countOnly {
 				return helpers.NewCountToolResult(ctx, engine, userListRequest, "failed to count users")
 			}
+			// The notes are only returned with fullProfile, so a selection naming
+			// them would otherwise come back without them. A restricted
+			// installation gets no notes about a person.
+			if userFieldsNeedFullProfile(userListRequest.Filters.Fields.Users) && !twctx.IsRestrictedData(ctx) {
+				userListRequest.Filters.FullProfile = true
+			}
 
 			resp, err := twapi.ExecuteRaw(ctx, engine, userListRequest)
 			if err != nil {
@@ -714,4 +758,12 @@ func UserList(engine *twapi.Engine) toolsets.ToolWrapper {
 			return result, nil
 		},
 	}
+}
+
+// userFieldsNeedFullProfile reports whether a field selection names one of the
+// notes, which the endpoint only returns with fullProfile.
+func userFieldsNeedFullProfile(fields []projects.UserField) bool {
+	return slices.ContainsFunc(fields, func(field projects.UserField) bool {
+		return field == projects.UserFieldProfile || field == projects.UserFieldPrivateNotes
+	})
 }

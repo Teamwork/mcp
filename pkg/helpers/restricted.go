@@ -33,7 +33,8 @@ var RestrictedDataKeys = NewKeySet(
 	"deletedby", "deletedbyuserid", "completedby", "completedbyuserid",
 	"commentfollowers", "changefollowers", "completefollowers",
 	// notes and identifiers kept about a person
-	"notes", "extradata", "externalid", "ldkey", "apikey", "authkey",
+	"notes", "profiletext", "privatenotestext",
+	"extradata", "externalid", "ldkey", "apikey", "authkey",
 )
 
 // RedactKeys deletes, at any depth of a decoded JSON value, every attribute
