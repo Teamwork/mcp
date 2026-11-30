@@ -192,10 +192,22 @@ func TestTimelogCreateAppCallsRegisteredTools(t *testing.T) {
 	}
 }
 
-// TestTimelogCreateAppNeverLogsTwice runs the app's script in node against a
-// fake host. The host renders the form for the model's own create, so the form
-// must not send that create again, and a retry it does send must match it.
-func TestTimelogCreateAppNeverLogsTwice(t *testing.T) {
+type appObservation struct {
+	Creates        []map[string]any `json:"creates"`
+	Project        string           `json:"project"`
+	Task           string           `json:"task"`
+	Date           string           `json:"date"`
+	SubmitDisabled bool             `json:"submitDisabled"`
+	Locked         bool             `json:"locked"`
+	Status         string           `json:"status"`
+	Billable       bool             `json:"billable"`
+}
+
+// runTimelogAppHarness runs the app's script in node against a fake host and
+// returns what each scenario in testdata/timelog_app_harness.js observed.
+func runTimelogAppHarness(t *testing.T) map[string]appObservation {
+	t.Helper()
+
 	node, err := exec.LookPath("node")
 	if err != nil {
 		// GitHub's runners ship node, so a skip there would hide this test.
@@ -210,60 +222,35 @@ func TestTimelogCreateAppNeverLogsTwice(t *testing.T) {
 		t.Fatalf("failed to run the app harness: %v", err)
 	}
 
-	type observation struct {
-		Creates        []map[string]any `json:"creates"`
-		Project        string           `json:"project"`
-		Task           string           `json:"task"`
-		Date           string           `json:"date"`
-		SubmitDisabled bool             `json:"submitDisabled"`
-		Locked         bool             `json:"locked"`
-		Status         string           `json:"status"`
-		Billable       bool             `json:"billable"`
-	}
-	var observed map[string]observation
+	var observed map[string]appObservation
 	if err := json.Unmarshal(output, &observed); err != nil {
 		t.Fatalf("failed to decode harness output %q: %v", output, err)
 	}
+	return observed
+}
+
+// TestTimelogCreateAppNeverLogsTwice checks the app against a fake host. The
+// host renders the form for the model's own create, so the form must not send
+// that create again, and a retry it does send must match it.
+func TestTimelogCreateAppNeverLogsTwice(t *testing.T) {
+	observed := runTimelogAppHarness(t)
 
 	tests := []struct {
 		scenario    string
 		creates     int
 		locked      bool
 		submittable bool
-		check       func(t *testing.T, o observation)
+		check       func(t *testing.T, o appObservation)
 	}{
-		{scenario: "host-success", creates: 0, locked: true, check: func(t *testing.T, o observation) {
+		{scenario: "host-success", creates: 0, locked: true, check: func(t *testing.T, o appObservation) {
 			// a task_id alone must not fall back to the first project by name.
 			if o.Project != "12345" || o.Task != "777" {
 				t.Errorf("expected the task's own project and the task, got %q and %q", o.Project, o.Task)
 			}
-			// the model sent no billable, so the endpoint applied the project's default.
-			if !o.Billable {
-				t.Error("expected the checkbox to show the project's billable default")
-			}
-		}},
-		{scenario: "host-success-stored-billable", creates: 0, locked: true, check: func(t *testing.T, o observation) {
-			if o.Billable {
-				t.Error("expected the checkbox to show the billable value the create stored")
-			}
-		}},
-		{scenario: "submit-default-billable", creates: 1, locked: true, check: func(t *testing.T, o observation) {
-			// left to the endpoint, which also knows the tasklist's default.
-			if _, ok := o.Creates[0]["billable"]; ok {
-				t.Errorf("expected an untouched checkbox to send no billable, got %v", o.Creates[0]["billable"])
-			}
-			if !o.Billable {
-				t.Error("expected the checkbox to show the project's billable default")
-			}
-		}},
-		{scenario: "submit-user-unchecks-billable", creates: 1, locked: true, check: func(t *testing.T, o observation) {
-			if o.Creates[0]["billable"] != false {
-				t.Errorf("expected the user's choice to be sent, got billable=%v", o.Creates[0]["billable"])
-			}
 		}},
 		{scenario: "submit-during-host-call", creates: 0},
 		{scenario: "host-result-without-content", creates: 0, locked: true},
-		{scenario: "host-error-then-retry", creates: 1, locked: true, check: func(t *testing.T, o observation) {
+		{scenario: "host-error-then-retry", creates: 1, locked: true, check: func(t *testing.T, o appObservation) {
 			create := o.Creates[0]
 			for key, want := range map[string]any{
 				"is_utc": true, "task_id": 777.0, "user_id": 999.0, "time": "13:00:00",
@@ -275,73 +262,69 @@ func TestTimelogCreateAppNeverLogsTwice(t *testing.T) {
 			if _, ok := create["project_id"]; ok {
 				t.Errorf("expected the retry to send no project_id, got %v", create["project_id"])
 			}
-			// the model sent none, so the retry must not override the project's default.
-			if _, ok := create["billable"]; ok {
-				t.Errorf("expected the retry to send no billable, got %v", create["billable"])
-			}
 			if tags, _ := create["tag_ids"].([]any); len(tags) != 1 {
 				t.Errorf("expected the retry to keep the model's tag_ids, got %v", create["tag_ids"])
 			}
 		}},
 		{scenario: "host-result-only", creates: 0, locked: true},
-		{scenario: "host-error-without-text", creates: 0, submittable: true, check: func(t *testing.T, o observation) {
+		{scenario: "host-error-without-text", creates: 0, submittable: true, check: func(t *testing.T, o appObservation) {
 			if o.Status != "The timelog was not created." {
 				t.Errorf("expected an error without text to read as not created, got %q", o.Status)
 			}
 		}},
 		{scenario: "host-cancelled", creates: 1, locked: true},
-		{scenario: "host-cancelled-message", creates: 0, submittable: true, check: func(t *testing.T, o observation) {
+		{scenario: "host-cancelled-message", creates: 0, submittable: true, check: func(t *testing.T, o appObservation) {
 			// a cancel can follow a create the server already ran.
 			if !strings.Contains(o.Status, "may or may not have been created") {
 				t.Errorf("expected a cancel to warn the timelog may exist, got %q", o.Status)
 			}
 		}},
-		{scenario: "input-after-lock", creates: 0, locked: true, check: func(t *testing.T, o observation) {
+		{scenario: "input-after-lock", creates: 0, locked: true, check: func(t *testing.T, o appObservation) {
 			if o.Date != "2026-10-23" {
 				t.Errorf("expected a locked form to keep the created date, got %q", o.Date)
 			}
 		}},
-		{scenario: "own-create-times-out", creates: 1, locked: true, check: func(t *testing.T, o observation) {
+		{scenario: "own-create-times-out", creates: 1, locked: true, check: func(t *testing.T, o appObservation) {
 			if !strings.Contains(o.Status, "may have been created") {
 				t.Errorf("expected a timed-out create to warn it may exist, got %q", o.Status)
 			}
 		}},
-		{scenario: "own-create-host-error", creates: 1, locked: true, check: func(t *testing.T, o observation) {
+		{scenario: "own-create-host-error", creates: 1, locked: true, check: func(t *testing.T, o appObservation) {
 			if !strings.Contains(o.Status, "may have been created") {
 				t.Errorf("expected a host error on the create to warn it may exist, got %q", o.Status)
 			}
 		}},
-		{scenario: "own-create-times-out-then-echo", creates: 1, locked: true, check: func(t *testing.T, o observation) {
+		{scenario: "own-create-times-out-then-echo", creates: 1, locked: true, check: func(t *testing.T, o appObservation) {
 			if o.Status != "Timelog created successfully with ID 123" {
 				t.Errorf("expected the host's late result to settle the status, got %q", o.Status)
 			}
 		}},
-		{scenario: "late-load-error", creates: 0, locked: true, check: func(t *testing.T, o observation) {
+		{scenario: "late-load-error", creates: 0, locked: true, check: func(t *testing.T, o appObservation) {
 			if o.Status != "Timelog created successfully with ID 123" {
 				t.Errorf("expected a late load error to keep the created status, got %q", o.Status)
 			}
 		}},
-		{scenario: "load-error-without-text", creates: 0, submittable: true, check: func(t *testing.T, o observation) {
+		{scenario: "load-error-without-text", creates: 0, submittable: true, check: func(t *testing.T, o appObservation) {
 			if strings.Contains(o.Status, "timelog") {
 				t.Errorf("expected a failed project load not to talk about the timelog, got %q", o.Status)
 			}
 		}},
-		{scenario: "read-call-echo", creates: 0, check: func(t *testing.T, o observation) {
+		{scenario: "read-call-echo", creates: 0, check: func(t *testing.T, o appObservation) {
 			if o.Status != "Creating timelog..." {
 				t.Errorf("expected an echoed read call not to settle the model's create, got %q", o.Status)
 			}
 		}},
-		{scenario: "read-call-echo-while-unknown", creates: 1, locked: true, check: func(t *testing.T, o observation) {
+		{scenario: "read-call-echo-while-unknown", creates: 1, locked: true, check: func(t *testing.T, o appObservation) {
 			if !strings.Contains(o.Status, "may have been created") {
 				t.Errorf("expected an echoed read call not to settle an unknown create, got %q", o.Status)
 			}
 		}},
-		{scenario: "own-create-late-response", creates: 1, locked: true, check: func(t *testing.T, o observation) {
+		{scenario: "own-create-late-response", creates: 1, locked: true, check: func(t *testing.T, o appObservation) {
 			if o.Status != "Timelog created successfully with ID 123" {
 				t.Errorf("expected a late response to settle the status, got %q", o.Status)
 			}
 		}},
-		{scenario: "input-without-time", creates: 0, submittable: true, check: func(t *testing.T, o observation) {
+		{scenario: "input-without-time", creates: 0, submittable: true, check: func(t *testing.T, o appObservation) {
 			if o.Date == "2026-10-23" || o.Status != "" {
 				t.Errorf("expected an input without a time to be ignored, got date %q and status %q", o.Date, o.Status)
 			}
@@ -364,6 +347,45 @@ func TestTimelogCreateAppNeverLogsTwice(t *testing.T) {
 			}
 			if tt.check != nil {
 				tt.check(t, o)
+			}
+		})
+	}
+}
+
+// TestTimelogCreateAppKeepsTheBillableDefault checks the billable checkbox. The
+// endpoint applies the project's default when no billable is sent, so the form
+// shows that default, or the value the create stored, and sends billable only
+// when the model or the user set it.
+func TestTimelogCreateAppKeepsTheBillableDefault(t *testing.T) {
+	observed := runTimelogAppHarness(t)
+
+	tests := []struct {
+		scenario     string
+		wantChecked  bool
+		wantBillable any // what the form's create sent; nil when it sent none
+	}{
+		// the model sent no billable, so the endpoint applied the project's default.
+		{scenario: "host-success", wantChecked: true},
+		{scenario: "host-success-stored-billable", wantChecked: false},
+		// left to the endpoint, which also knows the tasklist's default.
+		{scenario: "submit-default-billable", wantChecked: true},
+		{scenario: "submit-user-unchecks-billable", wantChecked: false, wantBillable: false},
+		// the model sent none, so the retry must not override the default.
+		{scenario: "host-error-then-retry", wantChecked: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.scenario, func(t *testing.T) {
+			o, ok := observed[tt.scenario]
+			if !ok {
+				t.Fatalf("harness reported no %q scenario", tt.scenario)
+			}
+			if o.Billable != tt.wantChecked {
+				t.Errorf("expected the checkbox checked=%t, got %t", tt.wantChecked, o.Billable)
+			}
+			for _, create := range o.Creates {
+				if got := create["billable"]; got != tt.wantBillable {
+					t.Errorf("expected the create to send billable=%v, got %v", tt.wantBillable, got)
+				}
 			}
 		})
 	}
