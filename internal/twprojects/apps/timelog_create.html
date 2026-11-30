@@ -302,6 +302,10 @@
       var inputIsUTC = false;
       var inputExtras = {};
       var projectsLoaded = false;
+      // Project ID -> its billable default. Unless the model or the user set the
+      // checkbox, it follows this, and the create leaves billable to the endpoint.
+      var projectBillable = {};
+      var billableChosen = false;
 
       // The host renders this form for the model's own create call, so the
       // form only submits while idle: "host-call" waits for that call's result,
@@ -531,6 +535,9 @@
         }
 
         var name = project.name || project.title || ("Project " + id);
+        if (typeof project.isBillable === "boolean") {
+          projectBillable[id] = project.isBillable;
+        }
         return { id: id, name: String(name) };
       }
 
@@ -608,6 +615,7 @@
 
         if (typeof input.billable === "boolean") {
           billableField.checked = input.billable;
+          billableChosen = true;
         }
 
         // Not shown in the form, but a retry must log for the same user and tags.
@@ -665,6 +673,7 @@
             unlockForm("error", resultMessage(result, notCreatedMessage));
             return;
           }
+          showCreatedBillable(result);
           lockForm(resultMessage(result));
           return;
         }
@@ -686,8 +695,25 @@
         return !!(result && result._meta && result._meta["com.teamwork/tool"] === "twprojects-create_timelog");
       }
 
+      // The endpoint may apply a default, so show what it stored.
+      function showCreatedBillable(result) {
+        var timelog = result && result.structuredContent && result.structuredContent.timelog;
+        if (timelog && typeof timelog.billable === "boolean") {
+          billableField.checked = timelog.billable;
+          billableChosen = true;
+        }
+      }
+
+      function syncBillableDefault() {
+        var projectID = parsePositiveInt(projectSelect.value);
+        if (!billableChosen && projectID && typeof projectBillable[projectID] === "boolean") {
+          billableField.checked = projectBillable[projectID];
+        }
+      }
+
       function settleOutcome(result) {
         outcomeUnknown = false;
+        showCreatedBillable(result);
         setStatus(result.isError ? "error" : "success", result.isError
           ? resultMessage(result, notCreatedMessage) + " Ask again to log it."
           : resultMessage(result));
@@ -746,7 +772,8 @@
         try {
           var result = await callTool("twprojects-list_projects", {
             page: 1,
-            page_size: 200
+            page_size: 200,
+            fields: ["name", "isBillable"]
           });
           var objects = decodeResultObjects(result);
           var rawProjects = [];
@@ -856,6 +883,7 @@
       }
 
       async function loadTasksForSelectedProject(preferredTaskID) {
+        syncBillableDefault();
         var projectID = parsePositiveInt(projectSelect.value);
         tasksRequestID += 1;
         var requestID = tasksRequestID;
@@ -1056,6 +1084,10 @@
       dateField.value = defaults.date;
       timeField.value = defaults.time;
 
+      billableField.addEventListener("change", function () {
+        billableChosen = true;
+      });
+
       projectSelect.addEventListener("change", function () {
         preselectedProjectID = parsePositiveInt(projectSelect.value);
         preselectedTaskID = null;
@@ -1082,9 +1114,12 @@
           hours: validation.payload.hours,
           minutes: validation.payload.minutes,
           description: validation.payload.description,
-          billable: validation.payload.billable,
           is_utc: inputIsUTC
         };
+        // Unset, the endpoint applies the project's own default.
+        if (billableChosen) {
+          payload.billable = validation.payload.billable;
+        }
         Object.assign(payload, inputExtras);
 
         if (validation.payload.taskID) {
@@ -1104,6 +1139,7 @@
               settleOutcome(late.result);
             }
           });
+          showCreatedBillable(result);
           lockForm(resultMessage(result));
         } catch (error) {
           var baseMessage = error && error.message ? error.message : String(error);
