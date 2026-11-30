@@ -71,7 +71,7 @@ func NotebookCreate(engine *twapi.Engine) toolsets.ToolWrapper {
 			},
 			InputSchema: &jsonschema.Schema{
 				Type: "object",
-				Properties: map[string]*jsonschema.Schema{
+				Properties: withPrivacySchemas(map[string]*jsonschema.Schema{
 					"name": {
 						Type:        "string",
 						Description: "The name of the notebook.",
@@ -97,7 +97,7 @@ func NotebookCreate(engine *twapi.Engine) toolsets.ToolWrapper {
 						Enum:        []any{"MARKDOWN", "HTML"},
 					},
 					"tag_ids": helpers.TagIDsAssociateSchema("notebook"),
-				},
+				}, "notebook", "", false),
 				Required: []string{"name", "project_id", "contents", "type"},
 			},
 		},
@@ -125,6 +125,12 @@ func NotebookCreate(engine *twapi.Engine) toolsets.ToolWrapper {
 				return helpers.NewToolResultTextError("invalid parameters: %s", err.Error()), nil
 			}
 
+			private, privateTo, toolResult := parseV3Privacy(arguments)
+			if toolResult != nil {
+				return toolResult, nil
+			}
+			notebookCreateRequest.Private, notebookCreateRequest.GrantAccessTo = private, privateTo
+
 			notebookResponse, err := projects.NotebookCreate(ctx, engine, notebookCreateRequest)
 			if err != nil {
 				return helpers.HandleAPIError(err, "failed to create notebook")
@@ -147,7 +153,7 @@ func NotebookUpdate(engine *twapi.Engine) toolsets.ToolWrapper {
 			},
 			InputSchema: &jsonschema.Schema{
 				Type: "object",
-				Properties: map[string]*jsonschema.Schema{
+				Properties: withPrivacySchemas(map[string]*jsonschema.Schema{
 					"id": {
 						Type:        "integer",
 						Description: "The ID of the notebook to update.",
@@ -181,7 +187,7 @@ func NotebookUpdate(engine *twapi.Engine) toolsets.ToolWrapper {
 						},
 					},
 					"tag_ids": helpers.TagIDsAssociateSchema("notebook"),
-				},
+				}, "notebook", "", true),
 				Required: []string{"id"},
 			},
 		},
@@ -208,6 +214,12 @@ func NotebookUpdate(engine *twapi.Engine) toolsets.ToolWrapper {
 			if err != nil {
 				return helpers.NewToolResultTextError("invalid parameters: %s", err.Error()), nil
 			}
+
+			private, privateTo, toolResult := parseV3Privacy(arguments)
+			if toolResult != nil {
+				return toolResult, nil
+			}
+			notebookUpdateRequest.Private, notebookUpdateRequest.GrantAccessTo = private, privateTo
 
 			_, err = projects.NotebookUpdate(ctx, engine, notebookUpdateRequest)
 			if err != nil {

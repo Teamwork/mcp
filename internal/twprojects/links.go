@@ -76,7 +76,7 @@ func LinkCreate(engine *twapi.Engine) toolsets.ToolWrapper {
 			},
 			InputSchema: &jsonschema.Schema{
 				Type: "object",
-				Properties: map[string]*jsonschema.Schema{
+				Properties: withPrivacySchemas(map[string]*jsonschema.Schema{
 					"code": {
 						Type:        "string",
 						Description: "The URL of the link. This is the actual web address that the link points to.",
@@ -108,7 +108,7 @@ func LinkCreate(engine *twapi.Engine) toolsets.ToolWrapper {
 						},
 					},
 					"notify": helpers.QuietNotifySchema("Who to notify of the new link."),
-				},
+				}, "link", "", false),
 				Required: []string{"project_id", "code"},
 			},
 		},
@@ -144,6 +144,12 @@ func LinkCreate(engine *twapi.Engine) toolsets.ToolWrapper {
 				// leave Notify unset: the API sends no notifications
 			}
 
+			private, privateTo, toolResult := parseLegacyPrivacy(arguments)
+			if toolResult != nil {
+				return toolResult, nil
+			}
+			linkCreateRequest.Private, linkCreateRequest.GrantAccessTo = private, privateTo
+
 			link, err := projects.LinkCreate(ctx, engine, linkCreateRequest)
 			if err != nil {
 				return helpers.HandleAPIError(err, "failed to create link")
@@ -166,7 +172,7 @@ func LinkUpdate(engine *twapi.Engine) toolsets.ToolWrapper {
 			},
 			InputSchema: &jsonschema.Schema{
 				Type: "object",
-				Properties: map[string]*jsonschema.Schema{
+				Properties: withPrivacySchemas(map[string]*jsonschema.Schema{
 					"id": {
 						Type:        "integer",
 						Description: "The ID of the link to update.",
@@ -201,7 +207,7 @@ func LinkUpdate(engine *twapi.Engine) toolsets.ToolWrapper {
 						},
 					},
 					"notify": helpers.QuietNotifySchema("Who to notify of the link update."),
-				},
+				}, "link", "", true),
 				Required: []string{"id"},
 			},
 		},
@@ -235,6 +241,15 @@ func LinkUpdate(engine *twapi.Engine) toolsets.ToolWrapper {
 				linkUpdateRequest.Notify = projects.NewLinkNotifyAll()
 			default:
 				// leave Notify unset: the API sends no notifications
+			}
+
+			private, privateTo, toolResult := parseLegacyPrivacy(arguments)
+			if toolResult != nil {
+				return toolResult, nil
+			}
+			linkUpdateRequest.Private, linkUpdateRequest.GrantAccessTo = private, privateTo
+			if err := keepLinkAccessList(ctx, engine, &linkUpdateRequest); err != nil {
+				return helpers.HandleAPIError(err, "failed to read the link's privacy")
 			}
 
 			_, err = projects.LinkUpdate(ctx, engine, linkUpdateRequest)

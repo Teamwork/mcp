@@ -72,7 +72,7 @@ func MessageCreate(engine *twapi.Engine) toolsets.ToolWrapper {
 			},
 			InputSchema: &jsonschema.Schema{
 				Type: "object",
-				Properties: map[string]*jsonschema.Schema{
+				Properties: withPrivacySchemas(map[string]*jsonschema.Schema{
 					"title": {
 						Type:        "string",
 						Description: "The title of the message.",
@@ -95,7 +95,7 @@ func MessageCreate(engine *twapi.Engine) toolsets.ToolWrapper {
 					"notify":              helpers.NotifySchema("Who to notify of the new message.", false),
 					"attachment_refs":     attachmentRefsSchema("message"),
 					"attachment_file_ids": legacyAttachmentFileIDsSchema("message"),
-				},
+				}, "message", "", false),
 				Required: []string{"title", "project_id", "body"},
 			},
 		},
@@ -141,6 +141,12 @@ func MessageCreate(engine *twapi.Engine) toolsets.ToolWrapper {
 				messageCreateRequest.Notify = projects.NewMessageNotifyAll()
 			}
 
+			private, privateTo, toolResult := parseLegacyPrivacy(arguments)
+			if toolResult != nil {
+				return toolResult, nil
+			}
+			messageCreateRequest.Private, messageCreateRequest.GrantAccessTo = private, privateTo
+
 			message, err := projects.MessageCreate(ctx, engine, messageCreateRequest)
 			if err != nil {
 				return helpers.HandleAPIError(err, "failed to create message")
@@ -163,7 +169,7 @@ func MessageUpdate(engine *twapi.Engine) toolsets.ToolWrapper {
 			},
 			InputSchema: &jsonschema.Schema{
 				Type: "object",
-				Properties: map[string]*jsonschema.Schema{
+				Properties: withPrivacySchemas(map[string]*jsonschema.Schema{
 					"id": {
 						Type:        "integer",
 						Description: "The ID of the message to update.",
@@ -192,7 +198,7 @@ func MessageUpdate(engine *twapi.Engine) toolsets.ToolWrapper {
 					"notify":              helpers.NotifySchema("Who to notify of the message update.", false),
 					"attachment_refs":     attachmentRefsSchema("message"),
 					"attachment_file_ids": legacyAttachmentFileIDsSchema("message"),
-				},
+				}, "message", "", true),
 				Required: []string{"id"},
 			},
 		},
@@ -237,6 +243,12 @@ func MessageUpdate(engine *twapi.Engine) toolsets.ToolWrapper {
 			default:
 				messageUpdateRequest.Notify = projects.NewMessageNotifyAll()
 			}
+
+			private, privateTo, toolResult := parseLegacyPrivacy(arguments)
+			if toolResult != nil {
+				return toolResult, nil
+			}
+			messageUpdateRequest.Private, messageUpdateRequest.GrantAccessTo = private, privateTo
 
 			_, err = projects.MessageUpdate(ctx, engine, messageUpdateRequest)
 			if err != nil {

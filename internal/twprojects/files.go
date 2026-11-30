@@ -349,7 +349,7 @@ func ProjectFileAdd(engine *twapi.Engine) toolsets.ToolWrapper {
 			},
 			InputSchema: &jsonschema.Schema{
 				Type: "object",
-				Properties: map[string]*jsonschema.Schema{
+				Properties: withPrivacySchemas(map[string]*jsonschema.Schema{
 					"project_id": {
 						Type:        "integer",
 						Description: "The ID of the project whose files area will hold the file.",
@@ -380,10 +380,6 @@ func ProjectFileAdd(engine *twapi.Engine) toolsets.ToolWrapper {
 						AnyOf: []*jsonschema.Schema{{Type: "string"}, {Type: "null"}},
 					},
 					"tag_ids": helpers.TagIDsAssociateSchema("file"),
-					"private": {
-						Description: "Hide the file from client users.",
-						AnyOf:       []*jsonschema.Schema{{Type: "boolean"}, {Type: "null"}},
-					},
 					"auto_new_version": {
 						Description: fmt.Sprintf("Store it as a new version of an existing file with the "+
 							"same name in the project, rather than as a separate file. When the file is "+
@@ -394,7 +390,7 @@ func ProjectFileAdd(engine *twapi.Engine) toolsets.ToolWrapper {
 						Description: "Notify the user adding the file. Defaults to false.",
 						AnyOf:       []*jsonschema.Schema{{Type: "boolean"}, {Type: "null"}},
 					},
-				},
+				}, "file", "", false),
 				Required: []string{"project_id", "reference"},
 			},
 		},
@@ -417,7 +413,6 @@ func ProjectFileAdd(engine *twapi.Engine) toolsets.ToolWrapper {
 				helpers.OptionalNumericPointerParam(&fileCreateRequest.CategoryID, "category_id"),
 				helpers.OptionalPointerParam(&fileCreateRequest.CategoryName, "category_name"),
 				helpers.OptionalNumericListParam(&tagIDs, "tag_ids"),
-				helpers.OptionalPointerParam(&fileCreateRequest.Private, "private"),
 				helpers.OptionalPointerParam(&fileCreateRequest.AutoNewVersion, "auto_new_version"),
 				helpers.OptionalPointerParam(&fileCreateRequest.NotifyCurrentUser, "notify_current_user"),
 			); err != nil {
@@ -431,6 +426,12 @@ func ProjectFileAdd(engine *twapi.Engine) toolsets.ToolWrapper {
 			if fileCreateRequest.PendingFileRef == "" {
 				return helpers.NewToolResultTextError("reference must not be empty"), nil
 			}
+
+			private, privateTo, toolResult := parseLegacyPrivacy(arguments)
+			if toolResult != nil {
+				return toolResult, nil
+			}
+			fileCreateRequest.Private, fileCreateRequest.GrantAccessTo = private, privateTo
 
 			file, err := projects.FileCreate(ctx, engine, fileCreateRequest)
 			switch {

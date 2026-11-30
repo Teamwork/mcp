@@ -99,7 +99,7 @@ func CommentCreate(engine *twapi.Engine) toolsets.ToolWrapper {
 			},
 			InputSchema: &jsonschema.Schema{
 				Type: "object",
-				Properties: map[string]*jsonschema.Schema{
+				Properties: withPrivacySchemas(map[string]*jsonschema.Schema{
 					"object": {
 						Type: "object",
 						Properties: map[string]*jsonschema.Schema{
@@ -143,7 +143,7 @@ func CommentCreate(engine *twapi.Engine) toolsets.ToolWrapper {
 					"notify":              helpers.NotifySchema("Who to notify of the new comment.", true),
 					"attachment_refs":     attachmentRefsSchema("comment"),
 					"attachment_file_ids": legacyAttachmentFileIDsSchema("comment"),
-				},
+				}, "comment", "on a private item", false),
 				Required: []string{"object", "body"},
 			},
 		},
@@ -206,6 +206,12 @@ func parseCommentCreateArguments(arguments map[string]any) (projects.CommentCrea
 	default:
 		commentCreateRequest.Notify = projects.NewCommentNotifyFollowers()
 	}
+
+	private, privateTo, toolResult := parseLegacyPrivacy(arguments)
+	if toolResult != nil {
+		return commentCreateRequest, toolResult
+	}
+	commentCreateRequest.Private, commentCreateRequest.GrantAccessTo = private, privateTo
 
 	var objectType string
 	var objectID int64
@@ -351,7 +357,7 @@ func CommentUpdate(engine *twapi.Engine) toolsets.ToolWrapper {
 			},
 			InputSchema: &jsonschema.Schema{
 				Type: "object",
-				Properties: map[string]*jsonschema.Schema{
+				Properties: withPrivacySchemas(map[string]*jsonschema.Schema{
 					"id": {
 						Type:        "integer",
 						Description: "The ID of the comment to update.",
@@ -377,7 +383,7 @@ func CommentUpdate(engine *twapi.Engine) toolsets.ToolWrapper {
 					"notify":              helpers.NotifySchema("Who to notify of the comment change.", true),
 					"attachment_refs":     attachmentRefsSchema("comment"),
 					"attachment_file_ids": legacyAttachmentFileIDsSchema("comment"),
-				},
+				}, "comment", "on a private item", true),
 				Required: []string{"id", "body"},
 			},
 		},
@@ -424,6 +430,12 @@ func CommentUpdate(engine *twapi.Engine) toolsets.ToolWrapper {
 			default:
 				commentUpdateRequest.Notify = projects.NewCommentNotifyFollowers()
 			}
+
+			private, privateTo, toolResult := parseLegacyPrivacy(arguments)
+			if toolResult != nil {
+				return toolResult, nil
+			}
+			commentUpdateRequest.Private, commentUpdateRequest.GrantAccessTo = private, privateTo
 
 			_, err = projects.CommentUpdate(ctx, engine, commentUpdateRequest)
 			if err != nil {

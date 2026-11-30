@@ -159,7 +159,7 @@ func TaskCreate(engine *twapi.Engine) toolsets.ToolWrapper {
 			},
 			InputSchema: &jsonschema.Schema{
 				Type: "object",
-				Properties: map[string]*jsonschema.Schema{
+				Properties: withPrivacySchemas(map[string]*jsonschema.Schema{
 					"name": {
 						Type:        "string",
 						Description: "The name of the task.",
@@ -258,7 +258,7 @@ func TaskCreate(engine *twapi.Engine) toolsets.ToolWrapper {
 					"comment_followers":  helpers.UserGroupsSchema("Followers of any task comments.", false),
 					"complete_followers": helpers.UserGroupsSchema("Followers of any task completions.", false),
 					"notify":             taskNotifySchema(),
-				},
+				}, "task", "in a private tasklist, or a subtask of a private task,", false),
 				Required: []string{"name", "tasklist_id"},
 			},
 		},
@@ -295,7 +295,7 @@ func TaskUpdate(engine *twapi.Engine) toolsets.ToolWrapper {
 			},
 			InputSchema: &jsonschema.Schema{
 				Type: "object",
-				Properties: map[string]*jsonschema.Schema{
+				Properties: withPrivacySchemas(map[string]*jsonschema.Schema{
 					"id": {
 						Type:        "integer",
 						Description: "The ID of the task to update.",
@@ -408,7 +408,7 @@ func TaskUpdate(engine *twapi.Engine) toolsets.ToolWrapper {
 					"comment_followers":  helpers.UserGroupsSchema("Followers of any task comments.", false),
 					"complete_followers": helpers.UserGroupsSchema("Followers of any task completions.", false),
 					"notify":             taskNotifySchema(),
-				},
+				}, "task", "in a private tasklist, or a subtask of a private task,", true),
 				Required: []string{"id"},
 			},
 		},
@@ -514,6 +514,11 @@ func parseTaskCreateArguments(arguments map[string]any) (projects.TaskCreateRequ
 	if followers[2] != nil {
 		taskCreateRequest.CompleteFollowers = *followers[2]
 	}
+	private, privateTo, toolResult := parseV3Privacy(arguments)
+	if toolResult != nil {
+		return taskCreateRequest, toolResult
+	}
+	taskCreateRequest.Private, taskCreateRequest.GrantAccessTo = private, privateTo
 	return taskCreateRequest, nil
 }
 
@@ -620,6 +625,11 @@ func parseTaskUpdateArguments(arguments map[string]any) (projects.TaskUpdateRequ
 	taskUpdateRequest.ChangeFollowers = followers[0]
 	taskUpdateRequest.CommentFollowers = followers[1]
 	taskUpdateRequest.CompleteFollowers = followers[2]
+	private, privateTo, toolResult := parseV3Privacy(arguments)
+	if toolResult != nil {
+		return taskUpdateRequest, toolResult
+	}
+	taskUpdateRequest.Private, taskUpdateRequest.GrantAccessTo = private, privateTo
 	return taskUpdateRequest, nil
 }
 

@@ -329,6 +329,7 @@ func DefaultToolsetGroup(readOnly, allowDelete bool, engine *twapi.Engine) *tool
 			MessageReplyList(engine),
 			LinkGet(engine),
 			LinkList(engine),
+			PrivacyGet(engine),
 			Search(engine),
 		)
 	group.AddToolset(contentToolset)

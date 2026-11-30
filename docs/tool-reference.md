@@ -21,6 +21,7 @@ Comments, notebooks, milestones, tags, and activity feeds in Teamwork.com.
 | Message | ✓ | ✓ | ✓ | ✓ |
 | Message Reply | ✓ | ✓ | ✓ | ✓ |
 | Link | ✓ | ✓ | ✓ | ✓ |
+| Privacy | — | ✓ | — | — |
 
 **Other actions:** `count_milestones`, `create_comments`, `download_file`, `search`
 
