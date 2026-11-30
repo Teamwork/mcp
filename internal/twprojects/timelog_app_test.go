@@ -218,6 +218,7 @@ func TestTimelogCreateAppNeverLogsTwice(t *testing.T) {
 		SubmitDisabled bool             `json:"submitDisabled"`
 		Locked         bool             `json:"locked"`
 		Status         string           `json:"status"`
+		Billable       bool             `json:"billable"`
 	}
 	var observed map[string]observation
 	if err := json.Unmarshal(output, &observed); err != nil {
@@ -236,6 +237,29 @@ func TestTimelogCreateAppNeverLogsTwice(t *testing.T) {
 			if o.Project != "12345" || o.Task != "777" {
 				t.Errorf("expected the task's own project and the task, got %q and %q", o.Project, o.Task)
 			}
+			// the model sent no billable, so the endpoint applied the project's default.
+			if !o.Billable {
+				t.Error("expected the checkbox to show the project's billable default")
+			}
+		}},
+		{scenario: "host-success-stored-billable", creates: 0, locked: true, check: func(t *testing.T, o observation) {
+			if o.Billable {
+				t.Error("expected the checkbox to show the billable value the create stored")
+			}
+		}},
+		{scenario: "submit-default-billable", creates: 1, locked: true, check: func(t *testing.T, o observation) {
+			// left to the endpoint, which also knows the tasklist's default.
+			if _, ok := o.Creates[0]["billable"]; ok {
+				t.Errorf("expected an untouched checkbox to send no billable, got %v", o.Creates[0]["billable"])
+			}
+			if !o.Billable {
+				t.Error("expected the checkbox to show the project's billable default")
+			}
+		}},
+		{scenario: "submit-user-unchecks-billable", creates: 1, locked: true, check: func(t *testing.T, o observation) {
+			if o.Creates[0]["billable"] != false {
+				t.Errorf("expected the user's choice to be sent, got billable=%v", o.Creates[0]["billable"])
+			}
 		}},
 		{scenario: "submit-during-host-call", creates: 0},
 		{scenario: "host-result-without-content", creates: 0, locked: true},
@@ -250,6 +274,10 @@ func TestTimelogCreateAppNeverLogsTwice(t *testing.T) {
 			}
 			if _, ok := create["project_id"]; ok {
 				t.Errorf("expected the retry to send no project_id, got %v", create["project_id"])
+			}
+			// the model sent none, so the retry must not override the project's default.
+			if _, ok := create["billable"]; ok {
+				t.Errorf("expected the retry to send no billable, got %v", create["billable"])
 			}
 			if tags, _ := create["tag_ids"].([]any); len(tags) != 1 {
 				t.Errorf("expected the retry to keep the model's tag_ids, got %v", create["tag_ids"])

@@ -28,6 +28,56 @@ func TestTimelogCreate(t *testing.T) {
 	})
 }
 
+// TestTimelogCreateReportsTheStoredBillable pins that the result carries the
+// billable value the endpoint stored, which is the project's default when the
+// caller sends none. The timelog app shows it.
+func TestTimelogCreateReportsTheStoredBillable(t *testing.T) {
+	for _, billable := range []bool{true, false} {
+		body, err := json.Marshal(map[string]any{"timelog": map[string]any{"id": 123, "billable": billable}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		mcpServer := mcpServerMock(t, http.StatusCreated, body)
+		clientSession := connectProjectsClientSession(t, mcpServer)
+
+		result, err := clientSession.CallTool(t.Context(), &mcp.CallToolParams{
+			Name: twprojects.MethodTimelogCreate.String(),
+			Arguments: map[string]any{
+				"date": "2026-10-23", "time": "13:00:00", "hours": 1, "minutes": 0, "project_id": 777,
+			},
+		})
+		clientSession.Close() //nolint:errcheck
+		if err != nil {
+			t.Fatalf("failed to call tool: %v", err)
+		}
+		if result.IsError {
+			t.Fatalf("expected a successful create, got %v", result.Content)
+		}
+
+		structured, _ := json.Marshal(result.StructuredContent)
+		var got struct {
+			Timelog struct {
+				ID       int64 `json:"id"`
+				Billable *bool `json:"billable"`
+			} `json:"timelog"`
+		}
+		if err := json.Unmarshal(structured, &got); err != nil {
+			t.Fatalf("failed to decode structured content %s: %v", structured, err)
+		}
+		if got.Timelog.ID != 123 || got.Timelog.Billable == nil || *got.Timelog.Billable != billable {
+			t.Errorf("expected timelog 123 with billable=%t, got %s", billable, structured)
+		}
+
+		want := "(not billable)"
+		if billable {
+			want = "(billable)"
+		}
+		if text := result.Content[0].(*mcp.TextContent).Text; !strings.HasSuffix(text, want) {
+			t.Errorf("expected the text to end with %q, got %q", want, text)
+		}
+	}
+}
+
 func TestTimelogUpdate(t *testing.T) {
 	mcpServer := mcpServerMock(t, http.StatusOK, []byte(`{}`))
 	testutil.ExecuteToolRequest(t, mcpServer, twprojects.MethodTimelogUpdate.String(), map[string]any{

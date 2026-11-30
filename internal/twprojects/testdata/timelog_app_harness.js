@@ -21,7 +21,7 @@ const modelInput = {
 
 // "```" sorts first, so a fallback to the first project by name shows up.
 const toolBodies = {
-  "twprojects-list_projects": { projects: [{ id: 2, name: "```" }, { id: 12345, name: "Real" }] },
+  "twprojects-list_projects": { projects: [{ id: 2, name: "```" }, { id: 12345, name: "Real", isBillable: true }] },
   "twprojects-list_tasks": { tasks: [{ id: 99, name: "Other task" }] },
   "twprojects-get_task": { task: { tasklist: { id: 55, type: "tasklists" } } },
   "twprojects-get_tasklist": { tasklist: { project: { id: 12345, type: "projects" } } },
@@ -103,6 +103,17 @@ function newApp({ createReply, toolReply }) {
   return {
     host: (method, params) => deliver({ jsonrpc: "2.0", method, params }),
     submit: () => els["timelog-form"].listeners.submit.forEach((fn) => fn({ preventDefault() {} })),
+    // What a user does before submitting on their own: a project and a duration.
+    fill: (projectID) => {
+      els["project-id"].value = String(projectID);
+      els["project-id"].listeners.change.forEach((fn) => fn({}));
+      els.hours.value = "1";
+      els.minutes.value = "0";
+    },
+    setBillable: (checked) => {
+      els.billable.checked = checked;
+      (els.billable.listeners.change || []).forEach((fn) => fn({}));
+    },
     observe: () => ({
       creates,
       project: els["project-id"].value,
@@ -111,6 +122,7 @@ function newApp({ createReply, toolReply }) {
       submitDisabled: els.submit.disabled,
       locked: actions.style.display === "none",
       status: els.status.textContent,
+      billable: els.billable.checked,
     }),
   };
 }
@@ -119,6 +131,7 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 // The server tags every create_timelog result like this.
 const createMeta = { "com.teamwork/tool": "twprojects-create_timelog" };
 const created = () => ({ content: [{ type: "text", text: "Timelog created successfully with ID 123" }], _meta: createMeta });
+const createdNotBillable = () => ({ ...created(), structuredContent: { timelog: { id: 123, billable: false } } });
 const failed = () => ({ content: [{ type: "text", text: "failed to create timelog" }], isError: true, _meta: createMeta });
 const listed = () => ({ content: [{ type: "text", text: JSON.stringify(toolBodies["twprojects-list_projects"]) }] });
 
@@ -128,6 +141,25 @@ const scenarios = {
     app.host("ui/notifications/tool-input", { arguments: modelInput });
     await wait(40);
     app.host("ui/notifications/tool-result", created());
+    app.submit();
+  },
+  // The create reports what the endpoint stored, which beats the project default.
+  "host-success-stored-billable": async (app) => {
+    app.host("ui/notifications/tool-input", { arguments: modelInput });
+    await wait(40);
+    app.host("ui/notifications/tool-result", createdNotBillable());
+  },
+  "submit-default-billable": async (app) => {
+    await wait(40);
+    app.fill(12345);
+    await wait(20);
+    app.submit();
+  },
+  "submit-user-unchecks-billable": async (app) => {
+    await wait(40);
+    app.fill(12345);
+    await wait(20);
+    app.setBillable(false);
     app.submit();
   },
   "submit-during-host-call": async (app) => {

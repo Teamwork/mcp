@@ -182,7 +182,21 @@ func TimelogCreate(engine *twapi.Engine) toolsets.ToolWrapper {
 			if err != nil {
 				return helpers.HandleAPIError(err, "failed to create timelog")
 			}
-			return helpers.NewToolResultText("Timelog created successfully with ID %d", timelogResponse.Timelog.ID), nil
+			// The endpoint applies the project's billable default when none is sent,
+			// so report the stored value rather than what was asked.
+			billable := "not billable"
+			if timelogResponse.Timelog.Billable {
+				billable = "billable"
+			}
+			result := helpers.NewToolResultText("Timelog created successfully with ID %d (%s)",
+				timelogResponse.Timelog.ID, billable)
+			result.StructuredContent = map[string]any{
+				"timelog": map[string]any{
+					"id":       timelogResponse.Timelog.ID,
+					"billable": timelogResponse.Timelog.Billable,
+				},
+			}
+			return result, nil
 		},
 		// The app sees results without their tool name; this marks the create's.
 		ResultMeta: mcp.Meta{timelogCreateResultMetaKey: string(MethodTimelogCreate)},
