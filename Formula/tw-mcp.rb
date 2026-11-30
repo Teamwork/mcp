@@ -1,15 +1,15 @@
 class TwMcp < Formula
   desc "Teamwork.com MCP server"
   homepage "https://github.com/Teamwork/mcp"
-  version "1.62.3"
+  version "1.63.0"
 
   on_macos do
     if Hardware::CPU.arm?
-      url "https://github.com/Teamwork/mcp/releases/download/v1.62.3/tw-mcp_1.62.3_darwin_arm64.tar.gz"
-      sha256 "1f9262c5c2f90e21e599d03ccc8b3768296f6f59f2b72457a38dfd0c93e27cc6"
+      url "https://github.com/Teamwork/mcp/releases/download/v1.63.0/tw-mcp_1.63.0_darwin_arm64.tar.gz"
+      sha256 "c2183e64153fec6a99b980287625d38c284c3539fe1525057f79fdc747f196d6"
     else
-      url "https://github.com/Teamwork/mcp/releases/download/v1.62.3/tw-mcp_1.62.3_darwin_amd64.tar.gz"
-      sha256 "fb6442db5839f4869b97d380e5062472101aad8ca63447b65593e33832adc535"
+      url "https://github.com/Teamwork/mcp/releases/download/v1.63.0/tw-mcp_1.63.0_darwin_amd64.tar.gz"
+      sha256 "14a3eacb82ccab2530d90941c44d2838a331b7f64303f9de037bae87b65394cb"
     end
   end
 
