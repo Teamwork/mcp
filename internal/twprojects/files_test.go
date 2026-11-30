@@ -710,6 +710,7 @@ func TestProjectFileAdd(t *testing.T) {
 		"description":   "Signed original",
 		"category_name": "Contracts",
 		"private":       true,
+		"private_to":    map[string]any{"company_ids": []any{12}},
 	},
 		testutil.ExecuteToolRequestWithCheckMessage(func(t *testing.T, message mcp.Result) {
 			t.Helper()
@@ -728,6 +729,7 @@ func TestProjectFileAdd(t *testing.T) {
 			Description    string `json:"description"`
 			CategoryName   string `json:"category-name"`
 			Private        bool   `json:"private"`
+			GrantAccessTo  string `json:"grant-access-to"`
 		} `json:"file"`
 	}
 	if err := json.Unmarshal((*recorded)[0].Body, &body); err != nil {
@@ -748,8 +750,9 @@ func TestProjectFileAdd(t *testing.T) {
 	if body.File.CategoryName != "Contracts" {
 		t.Errorf("expected the category name on the wire, got %q", body.File.CategoryName)
 	}
-	if !body.File.Private {
-		t.Error("expected the file to be marked private on the wire")
+	if !body.File.Private || body.File.GrantAccessTo != "c12" {
+		t.Errorf("expected the file private to company 12 on the wire, got %v %q",
+			body.File.Private, body.File.GrantAccessTo)
 	}
 
 	// The durable handle, which is the whole reason to file it here.

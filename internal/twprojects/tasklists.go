@@ -73,7 +73,7 @@ func TasklistCreate(engine *twapi.Engine) toolsets.ToolWrapper {
 			},
 			InputSchema: &jsonschema.Schema{
 				Type: "object",
-				Properties: map[string]*jsonschema.Schema{
+				Properties: withPrivacySchemas(map[string]*jsonschema.Schema{
 					"name": {
 						Type:        "string",
 						Description: "The name of the tasklist.",
@@ -96,7 +96,7 @@ func TasklistCreate(engine *twapi.Engine) toolsets.ToolWrapper {
 							{Type: "null"},
 						},
 					},
-				},
+				}, "tasklist", "", false),
 				Required: []string{"name", "project_id"},
 			},
 		},
@@ -132,6 +132,12 @@ func parseTasklistCreateArguments(arguments map[string]any) (projects.TasklistCr
 	if err != nil {
 		return tasklistCreateRequest, helpers.NewToolResultTextError("invalid parameters: %s", err.Error())
 	}
+	private, privateTo, toolResult := parseLegacyPrivacy(arguments)
+	if toolResult != nil {
+		return tasklistCreateRequest, toolResult
+	}
+	tasklistCreateRequest.Private, tasklistCreateRequest.GrantAccessTo = private, privateTo
+
 	return tasklistCreateRequest, nil
 }
 
@@ -239,7 +245,7 @@ func TasklistUpdate(engine *twapi.Engine) toolsets.ToolWrapper {
 			},
 			InputSchema: &jsonschema.Schema{
 				Type: "object",
-				Properties: map[string]*jsonschema.Schema{
+				Properties: withPrivacySchemas(map[string]*jsonschema.Schema{
 					"id": {
 						Type:        "integer",
 						Description: "The ID of the tasklist to update.",
@@ -265,7 +271,7 @@ func TasklistUpdate(engine *twapi.Engine) toolsets.ToolWrapper {
 							{Type: "null"},
 						},
 					},
-				},
+				}, "tasklist", "", true),
 				Required: []string{"id"},
 			},
 		},
@@ -285,6 +291,12 @@ func TasklistUpdate(engine *twapi.Engine) toolsets.ToolWrapper {
 			if err != nil {
 				return helpers.NewToolResultTextError("invalid parameters: %s", err.Error()), nil
 			}
+
+			private, privateTo, toolResult := parseLegacyPrivacy(arguments)
+			if toolResult != nil {
+				return toolResult, nil
+			}
+			tasklistUpdateRequest.Private, tasklistUpdateRequest.GrantAccessTo = private, privateTo
 
 			_, err = projects.TasklistUpdate(ctx, engine, tasklistUpdateRequest)
 			if err != nil {

@@ -73,7 +73,7 @@ func MilestoneCreate(engine *twapi.Engine) toolsets.ToolWrapper {
 			},
 			InputSchema: &jsonschema.Schema{
 				Type: "object",
-				Properties: map[string]*jsonschema.Schema{
+				Properties: withPrivacySchemas(map[string]*jsonschema.Schema{
 					"name": {
 						Type:        "string",
 						Description: "The name of the milestone.",
@@ -103,7 +103,7 @@ func MilestoneCreate(engine *twapi.Engine) toolsets.ToolWrapper {
 						},
 					},
 					"tag_ids": helpers.TagIDsAssociateSchema("milestone"),
-				},
+				}, "milestone", "", false),
 				Required: []string{"name", "project_id", "due_date", "assignees"},
 			},
 		},
@@ -141,6 +141,12 @@ func MilestoneCreate(engine *twapi.Engine) toolsets.ToolWrapper {
 				return helpers.NewToolResultTextError("at least one assignee must be provided"), nil
 			}
 
+			private, privateTo, toolResult := parseLegacyPrivacy(arguments)
+			if toolResult != nil {
+				return toolResult, nil
+			}
+			milestoneCreateRequest.Private, milestoneCreateRequest.GrantAccessTo = private, privateTo
+
 			milestone, err := projects.MilestoneCreate(ctx, engine, milestoneCreateRequest)
 			if err != nil {
 				return helpers.HandleAPIError(err, "failed to create milestone")
@@ -163,7 +169,7 @@ func MilestoneUpdate(engine *twapi.Engine) toolsets.ToolWrapper {
 			},
 			InputSchema: &jsonschema.Schema{
 				Type: "object",
-				Properties: map[string]*jsonschema.Schema{
+				Properties: withPrivacySchemas(map[string]*jsonschema.Schema{
 					"id": {
 						Type:        "integer",
 						Description: "The ID of the milestone to update.",
@@ -199,7 +205,7 @@ func MilestoneUpdate(engine *twapi.Engine) toolsets.ToolWrapper {
 						},
 					},
 					"tag_ids": helpers.TagIDsAssociateSchema("milestone"),
-				},
+				}, "milestone", "", true),
 				Required: []string{"id"},
 			},
 		},
@@ -227,6 +233,12 @@ func MilestoneUpdate(engine *twapi.Engine) toolsets.ToolWrapper {
 			} else if assignees != nil {
 				milestoneUpdateRequest.Assignees = assignees
 			}
+
+			private, privateTo, toolResult := parseLegacyPrivacy(arguments)
+			if toolResult != nil {
+				return toolResult, nil
+			}
+			milestoneUpdateRequest.Private, milestoneUpdateRequest.GrantAccessTo = private, privateTo
 
 			_, err = projects.MilestoneUpdate(ctx, engine, milestoneUpdateRequest)
 			if err != nil {
