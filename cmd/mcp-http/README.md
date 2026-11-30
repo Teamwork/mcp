@@ -142,21 +142,12 @@ runs stateless, so they apply here:
 | `Mcp-Session-Id` on responses | A session ID was generated and echoed back | Not sent; an incoming one is ignored | Session IDs are optional; a client that never receives one never sends one |
 | `DELETE /` (session termination) | `204 No Content` | `405 Method Not Allowed` | Servers MAY refuse session termination |
 
-If a client turns out to depend on the old behaviour, the SDK ships an escape
-hatch that restores it without a code change:
-
-```bash
-MCPGODEBUG=allowsessionsinstateless=1
-```
-
-Set it on the deployment and the server reads `Mcp-Session-Id`, echoes it back,
-and answers `DELETE` with `204` again, exactly as before. It is a temporary
-compatibility parameter: the SDK removes it in **v1.9.0**, so treat it as a
-stopgap while the client is fixed, not a permanent setting. `MCPGODEBUG` takes a
-comma-separated list, and the full set of parameters for the pinned SDK version
-is documented at
-<https://go.sdk.modelcontextprotocol.io/mcpgodebug/> (also in-tree at
-`docs/mcpgodebug.md` of the `modelcontextprotocol/go-sdk` module).
+The SDK no longer has an escape hatch for these two: `allowsessionsinstateless`
+was removed in v1.9.0, so a client that depends on the old behaviour must be
+fixed. Other wire changes can still be reverted for a time with `MCPGODEBUG`
+(a comma-separated list). The parameters for the pinned SDK version are
+documented at <https://go.sdk.modelcontextprotocol.io/mcpgodebug/> (also in-tree
+at `docs/mcpgodebug.md` of the `modelcontextprotocol/go-sdk` module).
 
 Two further notes for clients:
 
