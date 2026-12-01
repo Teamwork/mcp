@@ -11,6 +11,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/teamwork/mcp/internal/testutil"
 	"github.com/teamwork/mcp/internal/twprojects"
+	pkgtestutil "github.com/teamwork/mcp/pkg/testutil"
 )
 
 // userBulkCreateBody is the request body create_users sends.
@@ -196,13 +197,34 @@ func TestUserCreateBatchRejectsATooLongList(t *testing.T) {
 // TestUserCreateBatchRejectsAnInvalidItemBeforeSending keeps one bad item from
 // sending the rest.
 func TestUserCreateBatchRejectsAnInvalidItemBeforeSending(t *testing.T) {
-	mcpServer, recorded := mcpServerRecordingMock(t, nil, http.StatusCreated, []byte(`{"people":[{"id":1}]}`))
-	testutil.ExecuteToolRequest(t, mcpServer, twprojects.MethodUserCreateBatch.String(), map[string]any{
+	// The schema's type enum rejects this item first, so the handler is called
+	// directly, as for a client that skips schema validation.
+	engine, recorded := pkgtestutil.RecordingEngineMock(nil, http.StatusCreated, []byte(`{"people":[{"id":1}]}`))
+	tool := twprojects.UserCreateBatch(engine)
+	arguments, err := json.Marshal(map[string]any{
 		"users": []any{
 			map[string]any{"first_name": "John", "last_name": "Doe", "email": "john@example.com"},
 			map[string]any{"first_name": "Jane", "last_name": "Doe", "email": "jane@example.com", "type": "owner"},
 		},
-	}, expectBatchResult(true, "Nothing was written", "item 2:"))
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := tool.Handler(t.Context(), &mcp.CallToolRequest{
+		Params: &mcp.CallToolParamsRaw{Name: tool.Tool.Name, Arguments: arguments},
+	})
+	if err != nil {
+		t.Fatalf("expected a tool result rather than a Go error: %v", err)
+	}
+	if !result.IsError {
+		t.Error("expected the batch to be rejected")
+	}
+	text := result.Content[0].(*mcp.TextContent).Text
+	for _, want := range []string{"Nothing was written", "item 2:"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("expected the result to contain %q, got: %s", want, text)
+		}
+	}
 
 	if len(*recorded) != 0 {
 		t.Errorf("expected no requests, got %d", len(*recorded))
