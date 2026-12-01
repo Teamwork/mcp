@@ -45,6 +45,25 @@ var userOrdering = newOrdering("users",
 	projects.UserOrderByID,
 )
 
+// userTypes are the values the user type parameter accepts.
+var userTypes = []string{"account", "collaborator", "contact"}
+
+// userTypeSchema says what each type means: a contact cannot log in and is
+// never invited, which a model cannot tell from the name alone.
+func userTypeSchema() *jsonschema.Schema {
+	enum := make([]any, len(userTypes))
+	for i, userType := range userTypes {
+		enum[i] = userType
+	}
+	return &jsonschema.Schema{
+		Type: "string",
+		Enum: enum,
+		Description: "The type of user. 'account' is a full user and 'collaborator' a user with limited " +
+			"access; both can log in. A 'contact' cannot log in and is never sent an invitation, so use " +
+			"it only for people who must not log in.",
+	}
+}
+
 func init() {
 	var err error
 
@@ -107,13 +126,7 @@ func UserCreate(engine *twapi.Engine) toolsets.ToolWrapper {
 							{Type: "null"},
 						},
 					},
-					"type": {
-						Description: "The type of user, such as 'account', 'collaborator', or 'contact'.",
-						AnyOf: []*jsonschema.Schema{
-							{Type: "string"},
-							{Type: "null"},
-						},
-					},
+					"type": userTypeSchema(),
 					"company_id": {
 						Description: "The ID of the client/company to which the user belongs.",
 						AnyOf: []*jsonschema.Schema{
@@ -139,7 +152,7 @@ func UserCreate(engine *twapi.Engine) toolsets.ToolWrapper {
 				helpers.RequiredParam(&userCreateRequest.Email, "email"),
 				helpers.OptionalPointerParam(&userCreateRequest.Admin, "admin"),
 				helpers.OptionalPointerParam(&userCreateRequest.Type, "type",
-					helpers.RestrictValues("account", "collaborator", "contact"),
+					helpers.RestrictValues(userTypes...),
 				),
 				helpers.OptionalNumericPointerParam(&userCreateRequest.CompanyID, "company_id"),
 			)
@@ -258,7 +271,7 @@ func parseUserBulkCreateItem(item map[string]any) (projects.UserBulkCreateReques
 		helpers.OptionalPointerParam(&user.Title, "title"),
 		helpers.OptionalPointerParam(&user.Admin, "admin"),
 		helpers.OptionalPointerParam(&userType, "type",
-			helpers.RestrictValues("account", "collaborator", "contact"),
+			helpers.RestrictValues(userTypes...),
 		),
 		helpers.OptionalNumericPointerParam(&user.CompanyID, "company_id"),
 	)
@@ -321,7 +334,8 @@ func UserUpdate(engine *twapi.Engine) toolsets.ToolWrapper {
 			Annotations: &mcp.ToolAnnotations{
 				Title:           "Update User",
 				DestructiveHint: new(true),
-				OpenWorldHint:   new(false),
+				// send_invite emails the user's address.
+				OpenWorldHint: new(true),
 			},
 			InputSchema: &jsonschema.Schema{
 				Type: "object",
@@ -365,19 +379,20 @@ func UserUpdate(engine *twapi.Engine) toolsets.ToolWrapper {
 							{Type: "null"},
 						},
 					},
-					"type": {
-						Description: "The type of user, such as 'account', 'collaborator', or 'contact'.",
-						AnyOf: []*jsonschema.Schema{
-							{Type: "string"},
-							{Type: "null"},
-						},
-					},
+					"type": userTypeSchema(),
 					"company_id": {
 						Description: "The ID of the client/company to which the user belongs.",
 						AnyOf: []*jsonschema.Schema{
 							{Type: "integer"},
 							{Type: "null"},
 						},
+					},
+					"send_invite": {
+						Type: "boolean",
+						Description: "Email the user an invitation to the site after the update, also when they " +
+							"accepted one before. Use it when a contact becomes an account or collaborator, since " +
+							"changing the type sends nothing. Contacts are never invited. Ask the user first: " +
+							"invitations go to real people and cannot be recalled.",
 					},
 				},
 				Required: []string{"id"},
@@ -398,9 +413,10 @@ func UserUpdate(engine *twapi.Engine) toolsets.ToolWrapper {
 				helpers.OptionalPointerParam(&userUpdateRequest.Email, "email"),
 				helpers.OptionalPointerParam(&userUpdateRequest.Admin, "admin"),
 				helpers.OptionalPointerParam(&userUpdateRequest.Type, "type",
-					helpers.RestrictValues("account", "collaborator", "contact"),
+					helpers.RestrictValues(userTypes...),
 				),
 				helpers.OptionalNumericPointerParam(&userUpdateRequest.CompanyID, "company_id"),
+				helpers.OptionalPointerParam(&userUpdateRequest.SendInvite, "send_invite"),
 			)
 			if err != nil {
 				return helpers.NewToolResultTextError("invalid parameters: %s", err.Error()), nil
