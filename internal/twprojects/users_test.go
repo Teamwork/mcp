@@ -102,6 +102,64 @@ func TestUserTypeIsPublished(t *testing.T) {
 	}
 }
 
+// TestUserWriteNullsAreDropped pins that a null type or send_invite passes
+// validation and reaches the wire as if omitted, though neither schema has a
+// null branch.
+func TestUserWriteNullsAreDropped(t *testing.T) {
+	t.Run("create_user", func(t *testing.T) {
+		mcpServer, body := mcpServerMockWithRequestBody(t, http.StatusCreated, []byte(`{"id":"123"}`))
+		testutil.ExecuteToolRequest(t, mcpServer, twprojects.MethodUserCreate.String(), map[string]any{
+			"first_name": "John", "last_name": "Doe", "email": "john@example.com", "type": nil,
+		})
+		person := decodeUserWriteBody(t, *body)
+		if _, ok := person["user-type"]; ok {
+			t.Errorf("expected user-type to be omitted, got body %s", *body)
+		}
+	})
+
+	t.Run("update_user", func(t *testing.T) {
+		mcpServer, body := mcpServerMockWithRequestBody(t, http.StatusOK, []byte(`{}`))
+		testutil.ExecuteToolRequest(t, mcpServer, twprojects.MethodUserUpdate.String(), map[string]any{
+			"id": float64(123), "first_name": "John", "type": nil, "send_invite": nil,
+		})
+		person := decodeUserWriteBody(t, *body)
+		for _, key := range []string{"user-type", "sendInvite"} {
+			if _, ok := person[key]; ok {
+				t.Errorf("expected %s to be omitted, got body %s", key, *body)
+			}
+		}
+	})
+
+	t.Run("create_users", func(t *testing.T) {
+		mcpServer, recorded := mcpServerRecordingMock(t, nil, http.StatusCreated, []byte(`{"people":[{"id":101}]}`))
+		testutil.ExecuteToolRequest(t, mcpServer, twprojects.MethodUserCreateBatch.String(), map[string]any{
+			"send_invite": nil,
+			"users": []any{
+				map[string]any{"first_name": "John", "last_name": "Doe", "email": "john@example.com", "type": nil},
+			},
+		}, expectBatchResult(false, "Created 1 of 1 users"))
+		person := singleUserBulkCreateRequest(t, *recorded).People[0]
+		if _, ok := person["userType"]; ok {
+			t.Errorf("expected userType to be omitted, got %v", person)
+		}
+		// A null send_invite falls back to the default, never to an invite.
+		if person["sendInvite"] != false {
+			t.Errorf("expected sendInvite false, got %v", person["sendInvite"])
+		}
+	})
+}
+
+func decodeUserWriteBody(t *testing.T, body []byte) map[string]json.RawMessage {
+	t.Helper()
+	var payload struct {
+		Person map[string]json.RawMessage `json:"person"`
+	}
+	if err := json.Unmarshal(body, &payload); err != nil {
+		t.Fatalf("failed to decode request body %q: %v", body, err)
+	}
+	return payload.Person
+}
+
 func TestUserDelete(t *testing.T) {
 	mcpServer := mcpServerMock(t, http.StatusOK, []byte(`{}`))
 	testutil.ExecuteToolRequest(t, mcpServer, twprojects.MethodUserDelete.String(), map[string]any{
