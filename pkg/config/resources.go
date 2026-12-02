@@ -10,6 +10,8 @@ import (
 
 	desksdk "github.com/teamwork/desksdkgo/client"
 	twapi "github.com/teamwork/twapi-go-sdk"
+
+	"github.com/teamwork/mcp/pkg/usage"
 )
 
 const (
@@ -33,9 +35,13 @@ type Resources struct {
 	// invalidRestrictedInstallationIDs are the RESTRICTED_INSTALLATION_IDS entries
 	// that are not installation IDs, reported by Load once a logger exists.
 	invalidRestrictedInstallationIDs []string
-	teamworkEngine                   *twapi.Engine
-	deskClient                       *desksdk.Client
-	logger                           *slog.Logger
+	// invalidUsageLogAttributes are the USAGE_LOG_ATTRIBUTES entries that are
+	// not key=value, reported by Load once a logger exists.
+	invalidUsageLogAttributes []string
+	usageRecorder             usage.Recorder
+	teamworkEngine            *twapi.Engine
+	deskClient                *desksdk.Client
+	logger                    *slog.Logger
 
 	// Info stores environment variables mappings.
 	Info struct {
@@ -73,6 +79,17 @@ type Resources struct {
 		// carry no personal or otherwise sensitive data (RESTRICTED_INSTALLATION_IDS,
 		// comma-separated). See IsRestrictedInstallation.
 		RestrictedInstallationIDs []int64
+		// Usage contains the tool-call usage recording configuration.
+		Usage struct {
+			// LogEnabled writes one usage line per tool call (USAGE_LOG).
+			LogEnabled bool
+			// LogAttributes are added to every usage line (USAGE_LOG_ATTRIBUTES,
+			// comma-separated key=value).
+			LogAttributes []slog.Attr
+			// InternalClients are the operator's own clients, whose calls are
+			// recorded as internal (USAGE_INTERNAL_CLIENTS, comma-separated).
+			InternalClients []string
+		}
 		// Log contains the logging configuration.
 		Log struct {
 			// Format is the format of the logs. It can be "json" or "text".
@@ -110,11 +127,18 @@ type Resources struct {
 type Option func(*options)
 
 type options struct {
-	envPrefix string
-	name      string
-	title     string
-	mcpURL    string
-	profiles  []string
+	envPrefix     string
+	name          string
+	title         string
+	mcpURL        string
+	profiles      []string
+	usageRecorder usage.Recorder
+}
+
+// WithUsageRecorder sends every tool call to recorder, in place of the usage
+// log line that USAGE_LOG turns on.
+func WithUsageRecorder(recorder usage.Recorder) Option {
+	return func(o *options) { o.usageRecorder = recorder }
 }
 
 // WithEnvPrefix sets the prefix every configuration variable is read under.
@@ -187,6 +211,11 @@ func newResources(opts options) Resources {
 	resources.Info.BearerToken = env("BEARER_TOKEN", "")
 	resources.Info.RestrictedInstallationIDs, resources.invalidRestrictedInstallationIDs =
 		parseInstallationIDs(env("RESTRICTED_INSTALLATION_IDS", ""))
+	resources.Info.Usage.LogEnabled = strings.EqualFold(env("USAGE_LOG", "false"), "true")
+	resources.Info.Usage.LogAttributes, resources.invalidUsageLogAttributes =
+		parseLogAttributes(env("USAGE_LOG_ATTRIBUTES", ""))
+	resources.Info.Usage.InternalClients = parseList(env("USAGE_INTERNAL_CLIENTS", ""))
+	resources.usageRecorder = opts.usageRecorder
 	resources.Info.Log.Format = strings.ToLower(env("LOG_FORMAT", "text"))
 	resources.Info.Log.Level = strings.ToLower(env("LOG_LEVEL", "info"))
 	resources.Info.Log.SentryDSN = env("SENTRY_DSN", "")
@@ -233,6 +262,40 @@ func parseInstallationIDs(value string) (ids []int64, invalid []string) {
 		ids = append(ids, id)
 	}
 	return ids, invalid
+}
+
+// parseList reads a comma-separated list, dropping empty entries.
+func parseList(value string) []string {
+	var list []string
+	for entry := range strings.SplitSeq(value, ",") {
+		if entry = strings.TrimSpace(entry); entry != "" {
+			list = append(list, entry)
+		}
+	}
+	return list
+}
+
+// parseLogAttributes reads comma-separated key=value pairs, returning the
+// entries that are not one separately so they can be reported.
+func parseLogAttributes(value string) (attrs []slog.Attr, invalid []string) {
+	for _, entry := range parseList(value) {
+		key, val, ok := strings.Cut(entry, "=")
+		if key = strings.TrimSpace(key); !ok || key == "" {
+			invalid = append(invalid, entry)
+			continue
+		}
+		attrs = append(attrs, slog.String(key, strings.TrimSpace(val)))
+	}
+	return attrs, invalid
+}
+
+// UsageRecorder returns where tool calls are recorded: the recorder given to
+// WithUsageRecorder, else the usage log when USAGE_LOG is on, else nowhere.
+func (r *Resources) UsageRecorder() usage.Recorder {
+	if r.usageRecorder == nil {
+		return usage.NopRecorder{}
+	}
+	return r.usageRecorder
 }
 
 // IsRestrictedInstallation reports whether responses for the installation must

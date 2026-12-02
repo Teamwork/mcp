@@ -1,6 +1,11 @@
 package config
 
-import "testing"
+import (
+	"io"
+	"testing"
+
+	"github.com/teamwork/mcp/pkg/usage"
+)
 
 // TestNewResourcesEnvPrefix pins that every setting this server owns is read
 // under a configurable prefix. A second MCP server sharing a deployment
@@ -151,5 +156,43 @@ func TestNewResourcesRestrictedInstallationIDs(t *testing.T) {
 	if !resources.IsRestrictedInstallation(777) || resources.IsRestrictedInstallation(1) ||
 		resources.IsRestrictedInstallation(0) {
 		t.Error("IsRestrictedInstallation does not follow the list")
+	}
+}
+
+func TestNewResourcesUsage(t *testing.T) {
+	t.Setenv("TW_MCP_USAGE_LOG", "TRUE")
+	t.Setenv("TW_MCP_USAGE_LOG_ATTRIBUTES", " retention = usage ,,bad,=x")
+	t.Setenv("TW_MCP_USAGE_INTERNAL_CLIENTS", " example-assistant,, other ")
+	resources := newResources(newOptions())
+
+	cfg := resources.Info.Usage
+	if !cfg.LogEnabled {
+		t.Error("LogEnabled = false, want true")
+	}
+	if got := cfg.LogAttributes; len(got) != 1 || got[0].Key != "retention" || got[0].Value.String() != "usage" {
+		t.Errorf("LogAttributes = %v, want [retention=usage]", got)
+	}
+	if got := resources.invalidUsageLogAttributes; len(got) != 2 || got[0] != "bad" || got[1] != "=x" {
+		t.Errorf("invalid entries = %v, want [bad =x]", got)
+	}
+	if got := cfg.InternalClients; len(got) != 2 || got[0] != "example-assistant" || got[1] != "other" {
+		t.Errorf("InternalClients = %v, want [example-assistant other]", got)
+	}
+}
+
+// TestUsageRecorderIsOffByDefault pins that a server records nothing unless
+// USAGE_LOG or WithUsageRecorder says so.
+func TestUsageRecorderIsOffByDefault(t *testing.T) {
+	resources, cleanup := Load(io.Discard)
+	defer cleanup()
+	if _, ok := resources.UsageRecorder().(usage.NopRecorder); !ok {
+		t.Errorf("UsageRecorder() = %T, want usage.NopRecorder", resources.UsageRecorder())
+	}
+
+	t.Setenv("TW_MCP_USAGE_LOG", "true")
+	resources, cleanup = Load(io.Discard)
+	defer cleanup()
+	if _, ok := resources.UsageRecorder().(*usage.LogRecorder); !ok {
+		t.Errorf("UsageRecorder() = %T, want *usage.LogRecorder", resources.UsageRecorder())
 	}
 }

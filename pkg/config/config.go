@@ -29,6 +29,7 @@ import (
 	"github.com/teamwork/mcp/pkg/request"
 	"github.com/teamwork/mcp/pkg/toolsets"
 	"github.com/teamwork/mcp/pkg/twctx"
+	"github.com/teamwork/mcp/pkg/usage"
 	twapi "github.com/teamwork/twapi-go-sdk"
 	"github.com/teamwork/twapi-go-sdk/session"
 )
@@ -75,6 +76,14 @@ func Load(logOutput io.Writer, opts ...Option) (Resources, func()) {
 		resources.logger.Error("ignoring invalid restricted installation ID",
 			slog.String("value", entry),
 		)
+	}
+	for _, entry := range resources.invalidUsageLogAttributes {
+		resources.logger.Error("ignoring invalid usage log attribute",
+			slog.String("value", entry),
+		)
+	}
+	if resources.usageRecorder == nil && resources.Info.Usage.LogEnabled {
+		resources.usageRecorder = usage.NewLogRecorder(resources.logger, resources.Info.Usage.LogAttributes...)
 	}
 	resources.teamworkHTTPClient = new(http.Client)
 
@@ -264,6 +273,7 @@ func NewMCPServer(resources Resources, groups ...*toolsets.ToolsetGroup) *mcp.Se
 	namespaces := newNamespaceTable(groups)
 
 	mcpServer.AddReceivingMiddleware(mcpLoggingMiddleware(resources))
+	mcpServer.AddReceivingMiddleware(usageMiddleware(resources))
 	mcpServer.AddReceivingMiddleware(restrictedDataMiddleware)
 	mcpServer.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(ctx context.Context, method string, req mcp.Request) (result mcp.Result, err error) {
@@ -518,6 +528,46 @@ func restrictedDataMiddleware(next mcp.MethodHandler) mcp.MethodHandler {
 			return nil, fmt.Errorf("failed to restrict tool result: %w", err)
 		}
 		return callToolResult, nil
+	}
+}
+
+// usageMiddleware records each answered tools/call. Restricted installations
+// are not recorded, and neither is a call the protocol refused (an unknown tool
+// or invalid parameters), so the tool name is always a registered one.
+func usageMiddleware(resources Resources) mcp.Middleware {
+	recorder := resources.UsageRecorder()
+	return func(next mcp.MethodHandler) mcp.MethodHandler {
+		return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
+			result, err := next(ctx, method, req)
+			if err != nil || twctx.IsRestrictedData(ctx) {
+				return result, err
+			}
+			params, ok := req.GetParams().(*mcp.CallToolParamsRaw)
+			if !ok {
+				return result, err
+			}
+			info, _ := request.InfoFromContext(ctx)
+			source, feature := usage.Classify(
+				info.RemoteHeader("User-Agent"),
+				info.RemoteHeader("Tw-Mcp-Access-Service"),
+				resources.Info.Usage.InternalClients,
+			)
+			call := usage.Call{
+				InstallationID: info.InstallationID(),
+				UserID:         info.UserID(),
+				Tool:           params.Name,
+				Source:         source,
+				Feature:        feature,
+			}
+			if source == usage.SourceExternal {
+				call.ClientVendor = info.ClientVendor()
+			}
+			if toolResult, ok := result.(*mcp.CallToolResult); ok {
+				call.IsError = toolResult.IsError
+			}
+			recorder.Record(ctx, call)
+			return result, err
+		}
 	}
 }
 
