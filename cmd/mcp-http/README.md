@@ -115,6 +115,21 @@ The server can be configured using the following environment variables:
 | `TW_MCP_LOG_LEVEL` | Logging level | `info` | `debug`, `warn`, `error`, `fatal` |
 | `TW_MCP_SENTRY_DSN` | Sentry DSN for error reporting | _(empty)_ | `https://xxx@sentry.io/xxx` |
 
+### Usage Configuration
+
+With `TW_MCP_USAGE_LOG=true`, the server writes one info-level `mcp usage` line
+per answered tool call, for product analytics. The line holds IDs and names
+only, never tool arguments or results: `installation.id`, `user.id`,
+`mcp.tool.name`, `mcp.tool.is_error`, `usage.source` (`internal` or
+`external`), `usage.feature` and `mcp.client.vendor`. Restricted installations
+and calls the protocol refused are not recorded.
+
+| Variable | Description | Default | Example |
+|----------|-------------|---------|---------|
+| `TW_MCP_USAGE_LOG` | Write the usage line | `false` | `true` |
+| `TW_MCP_USAGE_LOG_ATTRIBUTES` | Attributes added to every usage line, for routing; comma-separated `key=value` | _(empty)_ | `retention=usage` |
+| `TW_MCP_USAGE_INTERNAL_CLIENTS` | Your own clients, recorded as `internal`. A client matches by the first User-Agent product (`<client>/<feature>`, which also sets `usage.feature`) or by its `Tw-Mcp-Access-Service` header; comma-separated | _(empty)_ | `my-assistant` |
+
 ### Datadog APM Configuration
 | Variable | Description | Default | Example |
 |----------|-------------|---------|---------|
