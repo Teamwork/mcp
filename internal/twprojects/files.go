@@ -434,8 +434,9 @@ func ProjectFileAdd(engine *twapi.Engine) toolsets.ToolWrapper {
 
 			file, err := projects.FileCreate(ctx, engine, fileCreateRequest)
 			switch {
-			case err != nil && file != nil:
+			case err != nil && file != nil && file.ID != 0:
 				// The upload is stored; only telling a file from a version failed.
+				// The SDK returns a zero response on every error, so the ID decides.
 				// An error that reads as a failed upload would invite a duplicate.
 				return helpers.NewToolResultTextError("the file was added, but its ID could not be "+
 					"confirmed: %d is either the file or a new version of an existing one. Do not add it "+

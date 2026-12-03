@@ -829,6 +829,28 @@ func TestProjectFileAddLookupFailureIsNotAFailedUpload(t *testing.T) {
 	)
 }
 
+// TestProjectFileAddFailedCreateIsAFailure covers the create itself failing.
+// The SDK returns a zero response with the error, so nothing was stored and the
+// result must not tell the model the file was added.
+func TestProjectFileAddFailedCreateIsAFailure(t *testing.T) {
+	for _, status := range []int{http.StatusNotFound, http.StatusForbidden, http.StatusInternalServerError} {
+		t.Run(http.StatusText(status), func(t *testing.T) {
+			mcpServer, _ := mcpServerRecordingMock(t, nil, status, nil)
+
+			testutil.ExecuteToolRequest(t, mcpServer, twprojects.MethodProjectFileAdd.String(), map[string]any{
+				"project_id":       777,
+				"reference":        "tf_1a2b",
+				"auto_new_version": true,
+			},
+				testutil.ExecuteToolRequestWithCheckMessage(func(t *testing.T, result mcp.Result) {
+					t.Helper()
+					assertErrorResultContains(t, result, "failed to create file")
+				}),
+			)
+		})
+	}
+}
+
 func TestProjectFileAddRejectsBlankReference(t *testing.T) {
 	mcpServer, recorded := mcpServerRecordingMock(t, nil, http.StatusCreated, []byte(`{"id":"1"}`))
 
