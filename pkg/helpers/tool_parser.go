@@ -29,6 +29,18 @@ func ParamGroup(params map[string]any, funcs ...ParamFunc) error {
 // middleware functions if necessary.
 type ParamFunc func(map[string]any) error
 
+// RejectBlank fails when key holds a blank string. The optional binders read ""
+// as "not provided", so without this a write tool reports success for a change
+// it never sent. reason tells the caller what to do instead.
+func RejectBlank(key, reason string) ParamFunc {
+	return func(params map[string]any) error {
+		if v, ok := params[key].(string); ok && strings.TrimSpace(v) == "" {
+			return fmt.Errorf("parameter %s cannot be empty: %s", key, reason)
+		}
+		return nil
+	}
+}
+
 // ParamMiddleware defines a function type that takes a pointer to a specific
 // type and returns a boolean indicating whether to continue processing and an
 // error if any issue occurs. This is used to apply middleware functions to

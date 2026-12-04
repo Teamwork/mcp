@@ -190,7 +190,7 @@ func MilestoneUpdate(engine *twapi.Engine) toolsets.ToolWrapper {
 					},
 					"due_date": {
 						Description: "The due date of the milestone (format: YYYYMMDD). " +
-							"Used for related tasks without their own due date.",
+							"Used for related tasks without their own due date. Cannot be cleared.",
 						AnyOf: []*jsonschema.Schema{
 							{Type: "string"},
 							{Type: "null"},
@@ -220,6 +220,7 @@ func MilestoneUpdate(engine *twapi.Engine) toolsets.ToolWrapper {
 				helpers.RequiredNumericParam(&milestoneUpdateRequest.Path.ID, "id"),
 				helpers.OptionalPointerParam(&milestoneUpdateRequest.Name, "name"),
 				helpers.OptionalPointerParam(&milestoneUpdateRequest.Description, "description"),
+				helpers.RejectBlank("due_date", "a milestone always has a due date; omit it to keep the current one"),
 				helpers.OptionalLegacyDatePointerParam(&milestoneUpdateRequest.DueAt, "due_date"),
 				helpers.OptionalNumericListParam(&milestoneUpdateRequest.TasklistIDs, "tasklist_ids"),
 				helpers.OptionalNumericListParam(&milestoneUpdateRequest.TagIDs, "tag_ids"),
