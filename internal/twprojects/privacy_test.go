@@ -300,6 +300,34 @@ func TestLinkUpdateSkipsTheReadForAPublicLink(t *testing.T) {
 	}
 }
 
+// TestLinkUpdateRefusesAnEmptyPrivateList sends nothing when the list cannot be
+// kept: the route reads an empty list as the owner company.
+func TestLinkUpdateRefusesAnEmptyPrivateList(t *testing.T) {
+	mcpServer, recorded := privacyMock(t,
+		testutil.ProjectsMockRoute{
+			Match: "/links/777", Method: http.MethodGet, Status: http.StatusOK,
+			Body: []byte(`{"link":{"id":"777","private":"1","lockdownId":"33"}}`),
+		},
+		testutil.ProjectsMockRoute{
+			Match: "/lockdowns/33", Method: http.MethodGet, Status: http.StatusOK,
+			Body: []byte(`{"lockdown":{"id":33,"grantAccessTo":{"userIds":[],"companyIds":[],"teamIds":[]}}}`),
+		},
+	)
+	testutil.ExecuteToolRequest(t, mcpServer, twprojects.MethodLinkUpdate.String(), map[string]any{
+		"id":    777,
+		"title": "renamed",
+	}, testutil.ExecuteToolRequestWithCheckMessage(func(t *testing.T, result mcp.Result) {
+		t.Helper()
+		assertErrorResultContains(t, result, "empty access list")
+	}))
+
+	for _, request := range *recorded {
+		if request.Method != http.MethodGet {
+			t.Errorf("expected no write, got %s %s", request.Method, request.URL.Path)
+		}
+	}
+}
+
 func TestPrivacyGet(t *testing.T) {
 	mcpServer, recorded := mcpServerRecordingMock(t, nil, http.StatusOK, []byte(`{
 		"lockdown":{"id":33,"grantAccessTo":{"userIds":[16,16],"companyIds":[12],"teamIds":[]}},
