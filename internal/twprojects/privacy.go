@@ -50,7 +50,8 @@ func withPrivacySchemas(
 func withTaskPrivacySchemas(properties map[string]*jsonschema.Schema, update bool) map[string]*jsonschema.Schema {
 	properties = withPrivacySchemas(properties, "task", "in a private tasklist, or a subtask of a private task,", update)
 	properties["private_to"].Description += fmt.Sprintf(" If any entry is invalid, the whole list becomes the "+
-		"site owner's company and the call still succeeds, so check the result with %s.", MethodPrivacyGet)
+		"site owner's company and the call still succeeds, so check the result with %s, using the lockdown ID "+
+		"the result names.", MethodPrivacyGet)
 	return properties
 }
 

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/google/jsonschema-go/jsonschema"
@@ -362,5 +363,60 @@ func TestPrivacyGet(t *testing.T) {
 	}
 	if !reflect.DeepEqual(result, want) {
 		t.Errorf("expected %v, got %v", want, result)
+	}
+}
+
+// TestTaskPrivacyResultNamesTheLockdown pins the lockdown ID in the result of a
+// task made private, so get_privacy needs no get_task first.
+func TestTaskPrivacyResultNamesTheLockdown(t *testing.T) {
+	private := map[string]any{"private": true, "private_to": map[string]any{"company_ids": []any{12}}}
+	tests := []struct {
+		name      string
+		arguments map[string]any
+		body      string
+		want      string
+	}{{
+		name:      "lockdown in the response",
+		arguments: private,
+		body:      `{"task":{"id":123,"lockdown":{"id":55,"type":"lockdowns"}}}`,
+		want:      "lockdown_id 55",
+	}, {
+		name:      "no lockdown in the response",
+		arguments: private,
+		body:      `{"task":{"id":123}}`,
+		want:      twprojects.MethodTaskGet.String(),
+	}, {
+		name:      "not made private",
+		arguments: map[string]any{},
+		body:      `{"task":{"id":123,"lockdown":{"id":55,"type":"lockdowns"}}}`,
+	}}
+
+	for _, method := range []toolsets.Method{twprojects.MethodTaskCreate, twprojects.MethodTaskUpdate} {
+		var base map[string]any
+		for _, tc := range privacyToolCases {
+			if tc.method == method {
+				base = tc.arguments
+			}
+		}
+		for _, tt := range tests {
+			t.Run(method.String()+"/"+tt.name, func(t *testing.T) {
+				mcpServer, _ := mcpServerRecordingMock(t, []testutil.ProjectsMockRoute{{
+					Method: http.MethodPost, Status: http.StatusCreated, Body: []byte(tt.body),
+				}}, http.StatusOK, []byte(tt.body))
+				testutil.ExecuteToolRequest(t, mcpServer, method.String(), withArguments(base, tt.arguments),
+					testutil.ExecuteToolRequestWithCheckMessage(func(t *testing.T, result mcp.Result) {
+						t.Helper()
+						text := toolResultText(t, result)
+						if tt.want == "" {
+							if strings.Contains(text, twprojects.MethodPrivacyGet.String()) {
+								t.Errorf("expected no privacy note, got %q", text)
+							}
+						} else if !strings.Contains(text, tt.want) {
+							t.Errorf("expected %q in the result, got %q", tt.want, text)
+						}
+					}),
+				)
+			})
+		}
 	}
 }

@@ -276,7 +276,8 @@ func TaskCreate(engine *twapi.Engine) toolsets.ToolWrapper {
 			if err != nil {
 				return helpers.HandleAPIError(err, "failed to create task")
 			}
-			return helpers.NewToolResultText("Task created successfully with ID %d", taskResponse.Task.ID), nil
+			return helpers.NewToolResultText("Task created successfully with ID %d.%s", taskResponse.Task.ID,
+				taskPrivacyNote(taskCreateRequest.Private, taskResponse.Task)), nil
 		},
 	}
 }
@@ -422,26 +423,44 @@ func TaskUpdate(engine *twapi.Engine) toolsets.ToolWrapper {
 				return toolResult, nil
 			}
 
-			if err := updateTask(ctx, engine, taskUpdateRequest); err != nil {
+			task, err := updateTask(ctx, engine, taskUpdateRequest)
+			if err != nil {
 				return helpers.HandleAPIError(err, "failed to update task")
 			}
-			return helpers.NewToolResultText("Task updated successfully"), nil
+			return helpers.NewToolResultText("Task updated successfully.%s",
+				taskPrivacyNote(taskUpdateRequest.Private, task)), nil
 		},
 	}
 }
 
 // updateTask retries transient failures such as deadlocks, unless it attaches
 // pending files, whose references a committed first attempt has consumed.
-func updateTask(ctx context.Context, engine *twapi.Engine, request projects.TaskUpdateRequest) error {
-	if len(request.Attachments.PendingFiles) > 0 {
-		_, err := projects.TaskUpdate(ctx, engine, request)
-		return err
+func updateTask(ctx context.Context, engine *twapi.Engine, request projects.TaskUpdateRequest) (projects.Task, error) {
+	update := func() (projects.Task, error) {
+		response, err := projects.TaskUpdate(ctx, engine, request)
+		if err != nil {
+			return projects.Task{}, err
+		}
+		return response.Task, nil
 	}
-	_, err := helpers.Retry(ctx, helpers.TransientRetry, func() (struct{}, error) {
-		_, err := projects.TaskUpdate(ctx, engine, request)
-		return struct{}{}, err
-	})
-	return err
+	if len(request.Attachments.PendingFiles) > 0 {
+		return update()
+	}
+	return helpers.Retry(ctx, helpers.TransientRetry, update)
+}
+
+// taskPrivacyNote names the lockdown ID of a task made private, so the access
+// list can be checked with get_privacy without a get_task first.
+func taskPrivacyNote(private *bool, task projects.Task) string {
+	switch {
+	case private == nil || !*private:
+		return ""
+	case task.Lockdown != nil && task.Lockdown.ID != 0:
+		return fmt.Sprintf(" Check who can see it with %s, lockdown_id %d.", MethodPrivacyGet, task.Lockdown.ID)
+	default:
+		return fmt.Sprintf(" Read its lockdown ID with %s to check who can see it with %s.",
+			MethodTaskGet, MethodPrivacyGet)
+	}
 }
 
 // parseTaskCreateArguments binds the arguments of a single task create, shared
@@ -857,7 +876,7 @@ func TaskMove(engine *twapi.Engine) toolsets.ToolWrapper {
 				taskUpdateRequest.Options.Notify = false
 				taskUpdateRequest.TasklistID = &tasklistID
 
-				if err := updateTask(ctx, engine, taskUpdateRequest); err != nil {
+				if _, err := updateTask(ctx, engine, taskUpdateRequest); err != nil {
 					failures = append(failures, fmt.Sprintf("task %d: %s", id, err.Error()))
 					failed[id] = true
 					continue
@@ -1065,7 +1084,8 @@ func TaskUpdateBatch(engine *twapi.Engine) toolsets.ToolWrapper {
 			}
 
 			errs := runBatch(ctx, len(requests), batchConcurrency, func(ctx context.Context, i int) error {
-				return updateTask(ctx, engine, requests[i])
+				_, err := updateTask(ctx, engine, requests[i])
+				return err
 			})
 			return batchReport("Updated", "tasks",
 				"sending the same update again is safe", labels, nil, errs), nil
