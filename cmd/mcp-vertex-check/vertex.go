@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/teamwork/mcp/pkg/helpers"
+	"github.com/teamwork/mcp/v2/pkg/helpers"
 )
 
 // Severity separates what Vertex cannot parse from what it parses but has been

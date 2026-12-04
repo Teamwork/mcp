@@ -8,8 +8,8 @@ import (
 
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/teamwork/mcp/pkg/helpers"
-	"github.com/teamwork/mcp/pkg/toolsets"
+	"github.com/teamwork/mcp/v2/pkg/helpers"
+	"github.com/teamwork/mcp/v2/pkg/toolsets"
 	spacesmodels "github.com/teamwork/spacessdkgo/models"
 )
 

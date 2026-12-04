@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/teamwork/mcp/internal/twprojects"
+	"github.com/teamwork/mcp/v2/internal/twprojects"
 )
 
 func connectProjectsClientSession(t *testing.T, mcpServer *mcp.Server) *mcp.ClientSession {

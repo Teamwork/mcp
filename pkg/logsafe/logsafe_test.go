@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/teamwork/mcp/pkg/logsafe"
+	"github.com/teamwork/mcp/v2/pkg/logsafe"
 )
 
 func TestBytesRedactsFileContent(t *testing.T) {

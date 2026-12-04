@@ -9,8 +9,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	deskclient "github.com/teamwork/desksdkgo/client"
 	deskmodels "github.com/teamwork/desksdkgo/models"
-	"github.com/teamwork/mcp/pkg/helpers"
-	"github.com/teamwork/mcp/pkg/toolsets"
+	"github.com/teamwork/mcp/v2/pkg/helpers"
+	"github.com/teamwork/mcp/v2/pkg/toolsets"
 )
 
 // List of methods available in the Teamwork.com MCP service.

@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/teamwork/mcp/pkg/helpers"
+	"github.com/teamwork/mcp/v2/pkg/helpers"
 )
 
 func TestRelationshipMetaID(t *testing.T) {

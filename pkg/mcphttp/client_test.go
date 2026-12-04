@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/teamwork/mcp/pkg/auth"
+	"github.com/teamwork/mcp/v2/pkg/auth"
 )
 
 func TestClientVendor(t *testing.T) {

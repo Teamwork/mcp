@@ -25,11 +25,11 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/teamwork/mcp/internal/twchat"
-	"github.com/teamwork/mcp/internal/twdesk"
-	"github.com/teamwork/mcp/internal/twprojects"
-	"github.com/teamwork/mcp/internal/twspaces"
-	"github.com/teamwork/mcp/pkg/toolsets"
+	"github.com/teamwork/mcp/v2/internal/twchat"
+	"github.com/teamwork/mcp/v2/internal/twdesk"
+	"github.com/teamwork/mcp/v2/internal/twprojects"
+	"github.com/teamwork/mcp/v2/internal/twspaces"
+	"github.com/teamwork/mcp/v2/pkg/toolsets"
 )
 
 // product pairs a human-readable label with its registered toolset group.

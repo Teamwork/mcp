@@ -9,8 +9,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/teamwork/mcp/internal/cli"
-	"github.com/teamwork/mcp/pkg/toolsets"
+	"github.com/teamwork/mcp/v2/internal/cli"
+	"github.com/teamwork/mcp/v2/pkg/toolsets"
 )
 
 // assets holds everything the generated page inlines. The page is a single

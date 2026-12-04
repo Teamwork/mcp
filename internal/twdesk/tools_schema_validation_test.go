@@ -7,9 +7,9 @@ import (
 	"testing"
 
 	"github.com/google/jsonschema-go/jsonschema"
-	"github.com/teamwork/mcp/internal/testutil"
-	"github.com/teamwork/mcp/internal/twdesk"
-	"github.com/teamwork/mcp/pkg/helpers"
+	"github.com/teamwork/mcp/v2/internal/testutil"
+	"github.com/teamwork/mcp/v2/internal/twdesk"
+	"github.com/teamwork/mcp/v2/pkg/helpers"
 )
 
 // TestAllToolsJSONSchemaValidation tests that all twdesk tools generate valid JSON schemas

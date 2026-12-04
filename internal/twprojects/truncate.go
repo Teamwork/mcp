@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/teamwork/mcp/pkg/helpers"
-	"github.com/teamwork/mcp/pkg/toolsets"
+	"github.com/teamwork/mcp/v2/pkg/helpers"
+	"github.com/teamwork/mcp/v2/pkg/toolsets"
 )
 
 // contentTruncationLimit caps content-bearing fields in list-shaped responses.

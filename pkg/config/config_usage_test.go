@@ -9,9 +9,9 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/teamwork/mcp/pkg/request"
-	"github.com/teamwork/mcp/pkg/twctx"
-	"github.com/teamwork/mcp/pkg/usage"
+	"github.com/teamwork/mcp/v2/pkg/request"
+	"github.com/teamwork/mcp/v2/pkg/twctx"
+	"github.com/teamwork/mcp/v2/pkg/usage"
 )
 
 type usageRecorderStub struct{ calls []usage.Call }

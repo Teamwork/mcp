@@ -1,4 +1,4 @@
-module github.com/teamwork/mcp
+module github.com/teamwork/mcp/v2
 
 go 1.27.0
 

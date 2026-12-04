@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	deskclient "github.com/teamwork/desksdkgo/client"
-	"github.com/teamwork/mcp/pkg/twctx"
+	"github.com/teamwork/mcp/v2/pkg/twctx"
 )
 
 // ClientFromContext creates a new Desk client with the correct base URL based

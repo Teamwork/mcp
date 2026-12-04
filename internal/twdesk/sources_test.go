@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/teamwork/mcp/internal/testutil"
-	"github.com/teamwork/mcp/internal/twdesk"
+	"github.com/teamwork/mcp/v2/internal/testutil"
+	"github.com/teamwork/mcp/v2/internal/twdesk"
 )
 
 // TestSourceListRequest pins the route and checks the body is handed back as

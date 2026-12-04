@@ -14,7 +14,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/teamwork/mcp/pkg/presigned"
+	"github.com/teamwork/mcp/v2/pkg/presigned"
 )
 
 // MaxLoggedBytes caps a scrubbed payload. It matches the cap the response

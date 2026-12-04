@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/teamwork/mcp/pkg/helpers"
+	"github.com/teamwork/mcp/v2/pkg/helpers"
 	twapi "github.com/teamwork/twapi-go-sdk"
 )
 

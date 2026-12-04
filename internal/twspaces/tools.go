@@ -3,7 +3,7 @@ package twspaces
 import (
 	"net/http"
 
-	"github.com/teamwork/mcp/pkg/toolsets"
+	"github.com/teamwork/mcp/v2/pkg/toolsets"
 )
 
 const (

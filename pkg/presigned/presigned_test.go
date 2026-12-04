@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/teamwork/mcp/pkg/presigned"
+	"github.com/teamwork/mcp/v2/pkg/presigned"
 )
 
 func TestIsURL(t *testing.T) {

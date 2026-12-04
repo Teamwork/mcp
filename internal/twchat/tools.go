@@ -5,7 +5,7 @@
 package twchat
 
 import (
-	"github.com/teamwork/mcp/pkg/toolsets"
+	"github.com/teamwork/mcp/v2/pkg/toolsets"
 	twapi "github.com/teamwork/twapi-go-sdk"
 )
 

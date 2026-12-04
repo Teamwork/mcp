@@ -5,7 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/teamwork/mcp/pkg/twctx"
+	"github.com/teamwork/mcp/v2/pkg/twctx"
 	spacesclient "github.com/teamwork/spacessdkgo/client"
 )
 

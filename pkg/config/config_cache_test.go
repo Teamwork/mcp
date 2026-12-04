@@ -9,8 +9,8 @@ import (
 
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/teamwork/mcp/pkg/toolsets"
-	"github.com/teamwork/mcp/pkg/twctx"
+	"github.com/teamwork/mcp/v2/pkg/toolsets"
+	"github.com/teamwork/mcp/v2/pkg/twctx"
 )
 
 // TestListToolsCacheScopeIsPrivate guards a cross-tenant leak. The tool list is

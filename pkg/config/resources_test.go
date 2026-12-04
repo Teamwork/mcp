@@ -4,7 +4,7 @@ import (
 	"io"
 	"testing"
 
-	"github.com/teamwork/mcp/pkg/usage"
+	"github.com/teamwork/mcp/v2/pkg/usage"
 )
 
 // TestNewResourcesEnvPrefix pins that every setting this server owns is read

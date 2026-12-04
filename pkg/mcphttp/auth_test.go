@@ -5,10 +5,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/teamwork/mcp/pkg/auth"
-	"github.com/teamwork/mcp/pkg/config"
-	"github.com/teamwork/mcp/pkg/request"
-	"github.com/teamwork/mcp/pkg/twctx"
+	"github.com/teamwork/mcp/v2/pkg/auth"
+	"github.com/teamwork/mcp/v2/pkg/config"
+	"github.com/teamwork/mcp/v2/pkg/request"
+	"github.com/teamwork/mcp/v2/pkg/twctx"
 )
 
 // TestAuthMarksRestrictedInstallations pins that a request is flagged for

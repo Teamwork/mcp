@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/teamwork/mcp/internal/twprojects"
+	"github.com/teamwork/mcp/v2/internal/twprojects"
 )
 
 // customItemsSuite walks the Custom Items tools: creating an item type with a

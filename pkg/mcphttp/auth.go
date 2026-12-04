@@ -19,10 +19,10 @@ import (
 	"strings"
 
 	"github.com/DataDog/dd-trace-go/v2/ddtrace/tracer"
-	"github.com/teamwork/mcp/pkg/auth"
-	"github.com/teamwork/mcp/pkg/config"
-	"github.com/teamwork/mcp/pkg/request"
-	"github.com/teamwork/mcp/pkg/twctx"
+	"github.com/teamwork/mcp/v2/pkg/auth"
+	"github.com/teamwork/mcp/v2/pkg/config"
+	"github.com/teamwork/mcp/v2/pkg/request"
+	"github.com/teamwork/mcp/v2/pkg/twctx"
 	"github.com/teamwork/twapi-go-sdk/session"
 )
 

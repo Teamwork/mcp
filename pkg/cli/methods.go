@@ -12,7 +12,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/teamwork/mcp/pkg/toolsets"
+	"github.com/teamwork/mcp/v2/pkg/toolsets"
 )
 
 // Methods is a slice of toolsets.Method that implements the flag.Value
