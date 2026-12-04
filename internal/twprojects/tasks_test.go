@@ -2,6 +2,7 @@ package twprojects_test
 
 import (
 	"encoding/json"
+	"maps"
 	"net/http"
 	"strings"
 	"sync/atomic"
@@ -985,5 +986,91 @@ func TestTaskCreateDoesNotRetryServerError(t *testing.T) {
 	}))
 	if got := calls.Load(); got != 1 {
 		t.Errorf("expected 1 attempt, got %d", got)
+	}
+}
+
+// TestTaskUpdateClearDatesReachesTheWire pins the three states of a task date
+// on the request body: the endpoint removes a date on null and keeps it when
+// the key is missing.
+func TestTaskUpdateClearDatesReachesTheWire(t *testing.T) {
+	tests := []struct {
+		name      string
+		arguments map[string]any
+		want      map[string]any
+	}{{
+		name:      "omitted keeps both",
+		arguments: map[string]any{},
+		want:      map[string]any{},
+	}, {
+		name:      "clear both",
+		arguments: map[string]any{"clear_start_date": true, "clear_due_date": true},
+		want:      map[string]any{"startAt": nil, "dueAt": nil},
+	}, {
+		name:      "clear due, set start",
+		arguments: map[string]any{"start_date": "2026-11-12", "clear_due_date": true},
+		want:      map[string]any{"startAt": "2026-11-12", "dueAt": nil},
+	}, {
+		name:      "false is not a clear",
+		arguments: map[string]any{"clear_start_date": false, "clear_due_date": false},
+		want:      map[string]any{},
+	}}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			for _, tool := range []struct {
+				method string
+				wrap   func(map[string]any) map[string]any
+			}{{
+				method: twprojects.MethodTaskUpdate.String(),
+				wrap:   func(item map[string]any) map[string]any { return item },
+			}, {
+				method: twprojects.MethodTaskUpdateBatch.String(),
+				wrap: func(item map[string]any) map[string]any {
+					return map[string]any{"tasks": []any{item}}
+				},
+			}} {
+				item := map[string]any{"id": float64(12345), "name": "Test Task"}
+				maps.Copy(item, tt.arguments)
+
+				mcpServer, requestBody := mcpServerMockWithRequestBody(t, http.StatusOK,
+					[]byte(`{"task":{"id":12345}}`))
+				testutil.ExecuteToolRequest(t, mcpServer, tool.method, tool.wrap(item))
+
+				var payload struct {
+					Task map[string]any `json:"task"`
+				}
+				if err := json.Unmarshal(*requestBody, &payload); err != nil {
+					t.Fatalf("%s: failed to decode request body %q: %v", tool.method, *requestBody, err)
+				}
+				for _, key := range []string{"startAt", "dueAt"} {
+					want, wantOK := tt.want[key]
+					got, gotOK := payload.Task[key]
+					if gotOK != wantOK || got != want {
+						t.Errorf("%s: %s is %v (present %t), want %v (present %t); body %q",
+							tool.method, key, got, gotOK, want, wantOK, *requestBody)
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestTaskUpdateClearDateRejectsADate(t *testing.T) {
+	for _, arguments := range []map[string]any{
+		{"start_date": "2026-11-12", "clear_start_date": true},
+		{"due_date": "2026-11-12", "clear_due_date": true},
+	} {
+		arguments["id"] = float64(12345)
+		mcpServer, requestBody := mcpServerMockWithRequestBody(t, http.StatusOK, []byte(`{"task":{"id":12345}}`))
+		testutil.ExecuteToolRequest(t, mcpServer, twprojects.MethodTaskUpdate.String(), arguments,
+			testutil.ExecuteToolRequestWithCheckMessage(func(t *testing.T, result mcp.Result) {
+				t.Helper()
+				if toolResult, ok := result.(*mcp.CallToolResult); !ok || !toolResult.IsError {
+					t.Fatalf("expected an error result for %v, got %#v", arguments, result)
+				}
+			}))
+		if len(*requestBody) > 0 {
+			t.Errorf("sent a request for %v: %s", arguments, *requestBody)
+		}
 	}
 }

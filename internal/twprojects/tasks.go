@@ -338,10 +338,27 @@ func TaskUpdate(engine *twapi.Engine) toolsets.ToolWrapper {
 							{Type: "null"},
 						},
 					},
-					"start_date": helpers.DateFilterSchema("The start date of the task."),
+					"start_date": helpers.DateFilterSchema("The start date of the task. To remove it, use " +
+						"clear_start_date instead."),
+					"clear_start_date": {
+						Description: "If true, removes the task's start date. Cannot be combined with start_date.",
+						AnyOf: []*jsonschema.Schema{
+							{Type: "boolean"},
+							{Type: "null"},
+						},
+					},
 					"due_date": helpers.DateFilterSchema(
-						"The due date of the task. If omitted, falls back to the milestone due date when one is set.",
+						"The due date of the task. If omitted, falls back to the milestone due date when one is set. " +
+							"To remove it, use clear_due_date instead.",
 					),
+					"clear_due_date": {
+						Description: "If true, removes the task's due date; the task then falls back to its " +
+							"milestone's due date, if any. Cannot be combined with due_date.",
+						AnyOf: []*jsonschema.Schema{
+							{Type: "boolean"},
+							{Type: "null"},
+						},
+					},
 					"estimated_minutes": {
 						Description: "The estimated time to complete the task in minutes. Workload spreads it over " +
 							"the working days from start to due date; changing it removes any custom split.",
@@ -566,6 +583,19 @@ func parseTaskUpdateArguments(arguments map[string]any) (projects.TaskUpdateRequ
 	)
 	if err != nil {
 		return taskUpdateRequest, helpers.NewToolResultTextError("invalid parameters: %s", err.Error())
+	}
+
+	if err := helpers.ParamGroup(arguments,
+		helpers.OptionalParam(&taskUpdateRequest.ClearStartAt, "clear_start_date"),
+		helpers.OptionalParam(&taskUpdateRequest.ClearDueAt, "clear_due_date"),
+	); err != nil {
+		return taskUpdateRequest, helpers.NewToolResultTextError("invalid parameters: %s", err.Error())
+	}
+	if taskUpdateRequest.ClearStartAt && taskUpdateRequest.StartAt != nil {
+		return taskUpdateRequest, helpers.NewToolResultTextError("clear_start_date cannot be combined with start_date")
+	}
+	if taskUpdateRequest.ClearDueAt && taskUpdateRequest.DueAt != nil {
+		return taskUpdateRequest, helpers.NewToolResultTextError("clear_due_date cannot be combined with due_date")
 	}
 
 	var clearAssignees bool
