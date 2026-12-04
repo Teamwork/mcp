@@ -335,6 +335,8 @@ func parseTimelogUpdateArguments(arguments map[string]any) (projects.TimelogUpda
 		helpers.OptionalNumericPointerParam(&taskID, "task_id"),
 		helpers.OptionalPointerParam(&clearTask, "clear_task"),
 		helpers.OptionalPointerParam(&timelogUpdateRequest.Description, "description"),
+		helpers.RejectBlank("date", "a timelog always has a date; omit it to keep the current one"),
+		helpers.RejectBlank("time", "a timelog always has a time; omit it to keep the current one"),
 		helpers.OptionalDatePointerParam(&timelogUpdateRequest.Date, "date"),
 		helpers.OptionalTimeOnlyPointerParam(&timelogUpdateRequest.Time, "time"),
 		helpers.OptionalPointerParam(&timelogUpdateRequest.IsUTC, "is_utc"),

@@ -125,6 +125,8 @@ func allocationUpsertParams(upsert *projects.AllocationUpsert) []helpers.ParamFu
 		helpers.OptionalNumericPointerParam(&upsert.AssignedUserID, "assigned_user_id"),
 		helpers.OptionalPointerParam(&upsert.Title, "title"),
 		helpers.OptionalPointerParam(&upsert.Description, "description"),
+		helpers.RejectBlank("start_date", "an allocation always has a start date; omit it to keep the current one"),
+		helpers.RejectBlank("end_date", "an allocation always has an end date; omit it to keep the current one"),
 		helpers.OptionalDatePointerParam(&upsert.StartDate, "start_date"),
 		helpers.OptionalDatePointerParam(&upsert.EndDate, "end_date"),
 		helpers.OptionalNumericPointerParam(&upsert.SecondsPerDay, "seconds_per_day"),

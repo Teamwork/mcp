@@ -557,6 +557,8 @@ func parseTaskUpdateArguments(arguments map[string]any) (projects.TaskUpdateRequ
 			helpers.RestrictValues("low", "medium", "high"),
 		),
 		helpers.OptionalNumericPointerParam(&taskUpdateRequest.Progress, "progress"),
+		helpers.RejectBlank("start_date", "this tool cannot clear it; omit it to keep the current one"),
+		helpers.RejectBlank("due_date", "this tool cannot clear it; omit it to keep the current one"),
 		helpers.OptionalDatePointerParam(&taskUpdateRequest.StartAt, "start_date"),
 		helpers.OptionalDatePointerParam(&taskUpdateRequest.DueAt, "due_date"),
 		helpers.OptionalNumericPointerParam(&taskUpdateRequest.EstimatedMinutes, "estimated_minutes"),

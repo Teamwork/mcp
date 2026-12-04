@@ -319,6 +319,8 @@ func parseProjectUpdateArguments(arguments map[string]any) (projects.ProjectUpda
 		helpers.RequiredNumericParam(&projectUpdateRequest.Path.ID, "id"),
 		helpers.OptionalPointerParam(&projectUpdateRequest.Name, "name"),
 		helpers.OptionalPointerParam(&projectUpdateRequest.Description, "description"),
+		helpers.RejectBlank("start_at", "this tool cannot clear it; omit it to keep the current one"),
+		helpers.RejectBlank("end_at", "this tool cannot clear it; omit it to keep the current one"),
 		helpers.OptionalLegacyDatePointerParam(&projectUpdateRequest.StartAt, "start_at"),
 		helpers.OptionalLegacyDatePointerParam(&projectUpdateRequest.EndAt, "end_at"),
 		helpers.OptionalNumericPointerParam(&projectUpdateRequest.CategoryID, "category_id"),

@@ -228,3 +228,26 @@ func TestParamCoercesStringToPointer(t *testing.T) {
 		}
 	})
 }
+
+func TestRejectBlank(t *testing.T) {
+	tests := []struct {
+		name    string
+		params  map[string]any
+		wantErr bool
+	}{
+		{name: "omitted", params: map[string]any{}},
+		{name: "null", params: map[string]any{"k": nil}},
+		{name: "value", params: map[string]any{"k": "20261112"}},
+		{name: "not a string", params: map[string]any{"k": 1.0}},
+		{name: "empty", params: map[string]any{"k": ""}, wantErr: true},
+		{name: "spaces", params: map[string]any{"k": "  "}, wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := helpers.ParamGroup(tt.params, helpers.RejectBlank("k", "omit it"))
+			if (err != nil) != tt.wantErr {
+				t.Errorf("got error %v, want error %t", err, tt.wantErr)
+			}
+		})
+	}
+}
