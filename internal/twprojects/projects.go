@@ -239,16 +239,24 @@ func ProjectUpdate(engine *twapi.Engine) toolsets.ToolWrapper {
 						},
 					},
 					"start_at": {
-						Description: "Start date of the project (format: YYYYMMDD).",
+						Description: "Start date of the project (format: YYYYMMDD). To remove it, use clear_dates.",
 						AnyOf: []*jsonschema.Schema{
 							{Type: "string"},
 							{Type: "null"},
 						},
 					},
 					"end_at": {
-						Description: "End date of the project (format: YYYYMMDD).",
+						Description: "End date of the project (format: YYYYMMDD). To remove it, use clear_dates.",
 						AnyOf: []*jsonschema.Schema{
 							{Type: "string"},
+							{Type: "null"},
+						},
+					},
+					"clear_dates": {
+						Description: "If true, removes both the start and the end date. A project has both dates " +
+							"or neither, so one cannot be removed alone. Cannot be combined with start_at or end_at.",
+						AnyOf: []*jsonschema.Schema{
+							{Type: "boolean"},
 							{Type: "null"},
 						},
 					},
@@ -323,6 +331,7 @@ func parseProjectUpdateArguments(arguments map[string]any) (projects.ProjectUpda
 		helpers.RejectBlank("end_at", "this tool cannot clear it; omit it to keep the current one"),
 		helpers.OptionalLegacyDatePointerParam(&projectUpdateRequest.StartAt, "start_at"),
 		helpers.OptionalLegacyDatePointerParam(&projectUpdateRequest.EndAt, "end_at"),
+		helpers.OptionalParam(&projectUpdateRequest.ClearDates, "clear_dates"),
 		helpers.OptionalNumericPointerParam(&projectUpdateRequest.CategoryID, "category_id"),
 		helpers.OptionalNumericPointerParam(&projectUpdateRequest.CompanyID, "company_id"),
 		helpers.OptionalNumericPointerParam(&projectUpdateRequest.OwnerID, "owned_id"),
@@ -337,6 +346,11 @@ func parseProjectUpdateArguments(arguments map[string]any) (projects.ProjectUpda
 	)
 	if err != nil {
 		return projectUpdateRequest, helpers.NewToolResultTextError("invalid parameters: %s", err.Error())
+	}
+	if projectUpdateRequest.ClearDates && (projectUpdateRequest.StartAt != nil || projectUpdateRequest.EndAt != nil) {
+		return projectUpdateRequest, helpers.NewToolResultTextError(
+			"clear_dates cannot be combined with start_at or end_at",
+		)
 	}
 	return projectUpdateRequest, nil
 }
