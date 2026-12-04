@@ -3,6 +3,7 @@ package twprojects
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -41,6 +42,15 @@ func withPrivacySchemas(
 	properties["private_to"] = helpers.UserGroupsSchemaWithoutJobRoles(fmt.Sprintf("Who can see the %s when "+
 		"private is true; replaces the current list, and you are always added. Users must be on the project. "+
 		"To keep it to your company, pass your company ID from %s.", item, MethodUserGetMe), false)
+	return properties
+}
+
+// withTaskPrivacySchemas adds the privacy parameters to a task tool. The task
+// routes replace an invalid list with the owner company and still succeed.
+func withTaskPrivacySchemas(properties map[string]*jsonschema.Schema, update bool) map[string]*jsonschema.Schema {
+	properties = withPrivacySchemas(properties, "task", "in a private tasklist, or a subtask of a private task,", update)
+	properties["private_to"].Description += fmt.Sprintf(" If any entry is invalid, the whole list becomes the "+
+		"site owner's company and the call still succeeds, so check the result with %s.", MethodPrivacyGet)
 	return properties
 }
 
@@ -97,6 +107,9 @@ func parseLegacyPrivacy(arguments map[string]any) (*bool, *projects.LegacyUserGr
 	return private, privateTo, nil
 }
 
+// errEmptyLinkAccessList is a private link whose access list is empty.
+var errEmptyLinkAccessList = errors.New("empty link access list")
+
 // keepLinkAccessList fills in the current access list of a private link. The
 // update route resets a private link's list to the owner company whenever the
 // request carries none, so an unrelated change would widen who can see it.
@@ -116,6 +129,10 @@ func keepLinkAccessList(ctx context.Context, engine *twapi.Engine, req *projects
 		return err
 	}
 	list := lockdown.Lockdown.GrantAccessTo
+	if len(list.UserIDs) == 0 && len(list.CompanyIDs) == 0 && len(list.TeamIDs) == 0 {
+		// The route reads an empty list as the owner company, so it cannot be kept.
+		return errEmptyLinkAccessList
+	}
 	req.Private = new(true)
 	req.GrantAccessTo = &projects.LegacyUserGroups{
 		UserIDs:    list.UserIDs,

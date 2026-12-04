@@ -3,6 +3,7 @@ package twprojects
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -248,7 +249,11 @@ func LinkUpdate(engine *twapi.Engine) toolsets.ToolWrapper {
 				return toolResult, nil
 			}
 			linkUpdateRequest.Private, linkUpdateRequest.GrantAccessTo = private, privateTo
-			if err := keepLinkAccessList(ctx, engine, &linkUpdateRequest); err != nil {
+			if err := keepLinkAccessList(ctx, engine, &linkUpdateRequest); errors.Is(err, errEmptyLinkAccessList) {
+				return helpers.NewToolResultTextError("the link is private with an empty access list, and this " +
+					"update would give it to the site owner's company. Nothing was changed. Pass private with " +
+					"private_to to set who can see it, or private false to make it public."), nil
+			} else if err != nil {
 				return helpers.HandleAPIError(err, "failed to read the link's privacy")
 			}
 

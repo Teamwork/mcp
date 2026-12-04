@@ -159,7 +159,7 @@ func TaskCreate(engine *twapi.Engine) toolsets.ToolWrapper {
 			},
 			InputSchema: &jsonschema.Schema{
 				Type: "object",
-				Properties: withPrivacySchemas(map[string]*jsonschema.Schema{
+				Properties: withTaskPrivacySchemas(map[string]*jsonschema.Schema{
 					"name": {
 						Type:        "string",
 						Description: "The name of the task.",
@@ -258,7 +258,7 @@ func TaskCreate(engine *twapi.Engine) toolsets.ToolWrapper {
 					"comment_followers":  helpers.UserGroupsSchema("Followers of any task comments.", false),
 					"complete_followers": helpers.UserGroupsSchema("Followers of any task completions.", false),
 					"notify":             taskNotifySchema(),
-				}, "task", "in a private tasklist, or a subtask of a private task,", false),
+				}, false),
 				Required: []string{"name", "tasklist_id"},
 			},
 		},
@@ -295,7 +295,7 @@ func TaskUpdate(engine *twapi.Engine) toolsets.ToolWrapper {
 			},
 			InputSchema: &jsonschema.Schema{
 				Type: "object",
-				Properties: withPrivacySchemas(map[string]*jsonschema.Schema{
+				Properties: withTaskPrivacySchemas(map[string]*jsonschema.Schema{
 					"id": {
 						Type:        "integer",
 						Description: "The ID of the task to update.",
@@ -408,7 +408,7 @@ func TaskUpdate(engine *twapi.Engine) toolsets.ToolWrapper {
 					"comment_followers":  helpers.UserGroupsSchema("Followers of any task comments.", false),
 					"complete_followers": helpers.UserGroupsSchema("Followers of any task completions.", false),
 					"notify":             taskNotifySchema(),
-				}, "task", "in a private tasklist, or a subtask of a private task,", true),
+				}, true),
 				Required: []string{"id"},
 			},
 		},
