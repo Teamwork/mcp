@@ -8,8 +8,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/teamwork/mcp/pkg/config"
-	"github.com/teamwork/mcp/pkg/toolsets"
+	"github.com/teamwork/mcp/v2/pkg/config"
+	"github.com/teamwork/mcp/v2/pkg/toolsets"
 )
 
 // resourceDocumentation is the guide an OAuth client is pointed at to understand

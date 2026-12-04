@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/teamwork/mcp/internal/testutil"
-	"github.com/teamwork/mcp/internal/twprojects"
+	"github.com/teamwork/mcp/v2/internal/testutil"
+	"github.com/teamwork/mcp/v2/internal/twprojects"
 )
 
 // customItemRecordBatchFields is the field schema the batch tests resolve

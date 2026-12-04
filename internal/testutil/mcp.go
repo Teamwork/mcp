@@ -13,11 +13,11 @@ import (
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/teamwork/mcp/internal/twchat"
-	"github.com/teamwork/mcp/internal/twdesk"
-	"github.com/teamwork/mcp/internal/twprojects"
-	"github.com/teamwork/mcp/internal/twspaces"
-	pkgtestutil "github.com/teamwork/mcp/pkg/testutil"
+	"github.com/teamwork/mcp/v2/internal/twchat"
+	"github.com/teamwork/mcp/v2/internal/twdesk"
+	"github.com/teamwork/mcp/v2/internal/twprojects"
+	"github.com/teamwork/mcp/v2/internal/twspaces"
+	pkgtestutil "github.com/teamwork/mcp/v2/pkg/testutil"
 	twapi "github.com/teamwork/twapi-go-sdk"
 )
 

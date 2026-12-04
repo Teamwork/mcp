@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/teamwork/mcp/internal/testutil"
-	"github.com/teamwork/mcp/internal/twdesk"
+	"github.com/teamwork/mcp/v2/internal/testutil"
+	"github.com/teamwork/mcp/v2/internal/twdesk"
 )
 
 func TestTypeCreate(t *testing.T) {

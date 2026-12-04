@@ -4,8 +4,8 @@ import (
 	"testing"
 
 	"github.com/google/jsonschema-go/jsonschema"
-	"github.com/teamwork/mcp/internal/twdesk"
-	"github.com/teamwork/mcp/pkg/toolsets"
+	"github.com/teamwork/mcp/v2/internal/twdesk"
+	"github.com/teamwork/mcp/v2/pkg/toolsets"
 )
 
 // maxDeskPageSize is the largest page any Desk endpoint honours.

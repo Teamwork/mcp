@@ -9,9 +9,9 @@ import (
 
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/teamwork/mcp/internal/testutil"
-	"github.com/teamwork/mcp/internal/twprojects"
-	pkgtestutil "github.com/teamwork/mcp/pkg/testutil"
+	"github.com/teamwork/mcp/v2/internal/testutil"
+	"github.com/teamwork/mcp/v2/internal/twprojects"
+	pkgtestutil "github.com/teamwork/mcp/v2/pkg/testutil"
 )
 
 // userBulkCreateBody is the request body create_users sends.

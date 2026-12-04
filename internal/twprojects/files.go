@@ -20,8 +20,8 @@ import (
 	twapi "github.com/teamwork/twapi-go-sdk"
 	"github.com/teamwork/twapi-go-sdk/projects"
 
-	"github.com/teamwork/mcp/pkg/helpers"
-	"github.com/teamwork/mcp/pkg/toolsets"
+	"github.com/teamwork/mcp/v2/pkg/helpers"
+	"github.com/teamwork/mcp/v2/pkg/toolsets"
 )
 
 // List of methods available in the Teamwork.com MCP service.

@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/teamwork/mcp/internal/testutil"
-	"github.com/teamwork/mcp/internal/twdesk"
+	"github.com/teamwork/mcp/v2/internal/testutil"
+	"github.com/teamwork/mcp/v2/internal/twdesk"
 )
 
 // TestHappinessRatingOptionListRequest pins the route and checks the options

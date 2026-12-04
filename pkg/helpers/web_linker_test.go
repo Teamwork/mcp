@@ -7,8 +7,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/teamwork/mcp/pkg/helpers"
-	"github.com/teamwork/mcp/pkg/twctx"
+	"github.com/teamwork/mcp/v2/pkg/helpers"
+	"github.com/teamwork/mcp/v2/pkg/twctx"
 )
 
 //nolint:lll

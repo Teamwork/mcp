@@ -7,8 +7,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/teamwork/mcp/pkg/config"
-	"github.com/teamwork/mcp/pkg/toolsets"
+	"github.com/teamwork/mcp/v2/pkg/config"
+	"github.com/teamwork/mcp/v2/pkg/toolsets"
 )
 
 // TestProtectedResourceScopesComeFromTheGroups pins that the scopes advertised

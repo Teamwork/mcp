@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/teamwork/mcp/internal/twprojects"
+	"github.com/teamwork/mcp/v2/internal/twprojects"
 )
 
 // jobRolesSuite walks the Job Role tools, focusing on the user-membership side

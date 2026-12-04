@@ -9,8 +9,8 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/teamwork/mcp/internal/testutil"
-	"github.com/teamwork/mcp/internal/twchat"
+	"github.com/teamwork/mcp/v2/internal/testutil"
+	"github.com/teamwork/mcp/v2/internal/twchat"
 )
 
 func TestCurrentUserGet(t *testing.T) {

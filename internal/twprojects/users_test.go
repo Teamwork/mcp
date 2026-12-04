@@ -10,11 +10,11 @@ import (
 
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/teamwork/mcp/internal/testutil"
-	"github.com/teamwork/mcp/internal/twprojects"
-	"github.com/teamwork/mcp/pkg/helpers"
-	pkgtestutil "github.com/teamwork/mcp/pkg/testutil"
-	"github.com/teamwork/mcp/pkg/twctx"
+	"github.com/teamwork/mcp/v2/internal/testutil"
+	"github.com/teamwork/mcp/v2/internal/twprojects"
+	"github.com/teamwork/mcp/v2/pkg/helpers"
+	pkgtestutil "github.com/teamwork/mcp/v2/pkg/testutil"
+	"github.com/teamwork/mcp/v2/pkg/twctx"
 )
 
 func TestUserCreate(t *testing.T) {

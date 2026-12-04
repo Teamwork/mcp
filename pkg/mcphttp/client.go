@@ -5,7 +5,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/teamwork/mcp/pkg/auth"
+	"github.com/teamwork/mcp/v2/pkg/auth"
 )
 
 // Where a client's vendor was read from, strongest first. Only the redirect

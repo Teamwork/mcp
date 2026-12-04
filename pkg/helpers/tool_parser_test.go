@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/teamwork/mcp/pkg/helpers"
+	"github.com/teamwork/mcp/v2/pkg/helpers"
 )
 
 // TestOptionalParamsAcceptNull verifies that optional parameter parsers treat

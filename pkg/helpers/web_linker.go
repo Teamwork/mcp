@@ -9,7 +9,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/teamwork/mcp/pkg/twctx"
+	"github.com/teamwork/mcp/v2/pkg/twctx"
 )
 
 // knownRootFields contains the default list of top-level JSON fields that

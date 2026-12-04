@@ -10,9 +10,9 @@ import (
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/teamwork/mcp/internal/testutil"
-	"github.com/teamwork/mcp/internal/twprojects"
-	"github.com/teamwork/mcp/pkg/twctx"
+	"github.com/teamwork/mcp/v2/internal/testutil"
+	"github.com/teamwork/mcp/v2/internal/twprojects"
+	"github.com/teamwork/mcp/v2/pkg/twctx"
 )
 
 // allocationBody is a response row carrying the date and date-time shapes the

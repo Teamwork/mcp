@@ -12,9 +12,9 @@ import (
 
 	ddhttp "github.com/DataDog/dd-trace-go/contrib/net/http/v2"
 	"github.com/getsentry/sentry-go"
-	"github.com/teamwork/mcp/pkg/config"
-	"github.com/teamwork/mcp/pkg/logsafe"
-	"github.com/teamwork/mcp/pkg/request"
+	"github.com/teamwork/mcp/v2/pkg/config"
+	"github.com/teamwork/mcp/v2/pkg/logsafe"
+	"github.com/teamwork/mcp/v2/pkg/request"
 )
 
 // DefaultMaxBodySize is the request body limit LimitBody applies unless a server

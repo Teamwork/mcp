@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/teamwork/mcp/pkg/toolsets"
+	"github.com/teamwork/mcp/v2/pkg/toolsets"
 )
 
 // htmlPath is the committed GitHub Pages entry point, relative to this

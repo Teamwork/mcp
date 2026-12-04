@@ -59,7 +59,7 @@ linters:
           files:
             - "**/pkg/**"
           deny:
-            - pkg: github.com/teamwork/mcp/internal
+            - pkg: github.com/teamwork/mcp/v2/internal
               desc: pkg/ is imported by other repositories and cannot depend on internal/
 
     # https://golangci-lint.run/usage/linters/#lll

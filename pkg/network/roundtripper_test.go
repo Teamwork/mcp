@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/teamwork/mcp/pkg/network"
+	"github.com/teamwork/mcp/v2/pkg/network"
 )
 
 // presignedUploadURL carries the signature parameters a real pre-signed URL

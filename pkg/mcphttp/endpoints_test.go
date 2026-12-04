@@ -7,9 +7,9 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/teamwork/mcp/pkg/config"
-	"github.com/teamwork/mcp/pkg/mcphttp"
-	"github.com/teamwork/mcp/pkg/toolsets"
+	"github.com/teamwork/mcp/v2/pkg/config"
+	"github.com/teamwork/mcp/v2/pkg/mcphttp"
+	"github.com/teamwork/mcp/v2/pkg/toolsets"
 )
 
 // TestProtectedResourceIsValidJSON guards the hand-built metadata body: the

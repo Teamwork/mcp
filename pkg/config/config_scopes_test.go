@@ -8,8 +8,8 @@ import (
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/teamwork/mcp/pkg/toolsets"
-	"github.com/teamwork/mcp/pkg/twctx"
+	"github.com/teamwork/mcp/v2/pkg/toolsets"
+	"github.com/teamwork/mcp/v2/pkg/twctx"
 )
 
 // TestListToolsFiltersByGroupNamespace pins that the tools/list scope filter is

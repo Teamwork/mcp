@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/teamwork/mcp/pkg/twctx"
+	"github.com/teamwork/mcp/v2/pkg/twctx"
 )
 
 func TestClientFromContext_DefaultBaseURL(t *testing.T) {

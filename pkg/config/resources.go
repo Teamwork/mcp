@@ -11,7 +11,7 @@ import (
 	desksdk "github.com/teamwork/desksdkgo/client"
 	twapi "github.com/teamwork/twapi-go-sdk"
 
-	"github.com/teamwork/mcp/pkg/usage"
+	"github.com/teamwork/mcp/v2/pkg/usage"
 )
 
 const (
@@ -25,7 +25,7 @@ const (
 )
 
 // Version is the current version of the MCP server. It is set at build time
-// using -ldflags "-X 'github.com/teamwork/mcp/pkg/config.Version=1.0.0'".
+// using -ldflags "-X 'github.com/teamwork/mcp/v2/pkg/config.Version=1.0.0'".
 // If not set, it defaults to "dev".
 var Version = "dev"
 

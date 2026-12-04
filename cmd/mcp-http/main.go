@@ -13,15 +13,15 @@ import (
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/teamwork/mcp/internal/cli"
-	"github.com/teamwork/mcp/internal/twchat"
-	"github.com/teamwork/mcp/internal/twdesk"
-	"github.com/teamwork/mcp/internal/twprojects"
-	"github.com/teamwork/mcp/internal/twspaces"
-	"github.com/teamwork/mcp/pkg/auth"
-	"github.com/teamwork/mcp/pkg/config"
-	"github.com/teamwork/mcp/pkg/mcphttp"
-	"github.com/teamwork/mcp/pkg/toolsets"
+	"github.com/teamwork/mcp/v2/internal/cli"
+	"github.com/teamwork/mcp/v2/internal/twchat"
+	"github.com/teamwork/mcp/v2/internal/twdesk"
+	"github.com/teamwork/mcp/v2/internal/twprojects"
+	"github.com/teamwork/mcp/v2/internal/twspaces"
+	"github.com/teamwork/mcp/v2/pkg/auth"
+	"github.com/teamwork/mcp/v2/pkg/config"
+	"github.com/teamwork/mcp/v2/pkg/mcphttp"
+	"github.com/teamwork/mcp/v2/pkg/toolsets"
 )
 
 var methods = cli.NewMethods(toolsets.MethodAll)

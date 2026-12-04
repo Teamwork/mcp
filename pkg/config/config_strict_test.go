@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/teamwork/mcp/pkg/request"
+	"github.com/teamwork/mcp/v2/pkg/request"
 )
 
 // TestWantsStrictSchemas pins the trigger for the OpenAI strict-mode variant.

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/teamwork/mcp/pkg/twctx"
+	"github.com/teamwork/mcp/v2/pkg/twctx"
 )
 
 // captureTransport records the URL a request carried once the engine's

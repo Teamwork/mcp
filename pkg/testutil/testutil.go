@@ -21,8 +21,8 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	deskclient "github.com/teamwork/desksdkgo/client"
-	"github.com/teamwork/mcp/pkg/toolsets"
-	"github.com/teamwork/mcp/pkg/twctx"
+	"github.com/teamwork/mcp/v2/pkg/toolsets"
+	"github.com/teamwork/mcp/v2/pkg/twctx"
 	twapi "github.com/teamwork/twapi-go-sdk"
 )
 

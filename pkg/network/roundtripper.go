@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/teamwork/mcp/pkg/logsafe"
-	"github.com/teamwork/mcp/pkg/presigned"
-	"github.com/teamwork/mcp/pkg/request"
+	"github.com/teamwork/mcp/v2/pkg/logsafe"
+	"github.com/teamwork/mcp/v2/pkg/presigned"
+	"github.com/teamwork/mcp/v2/pkg/request"
 )
 
 // HostSplitTransport sends requests addressed to Host (as host[:port]) through

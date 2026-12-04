@@ -7,8 +7,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/teamwork/mcp/internal/testutil"
-	"github.com/teamwork/mcp/internal/twprojects"
+	"github.com/teamwork/mcp/v2/internal/testutil"
+	"github.com/teamwork/mcp/v2/internal/twprojects"
 )
 
 // allocationBatchItem returns the arguments of one create_allocations item.

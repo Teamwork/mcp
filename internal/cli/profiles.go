@@ -7,11 +7,11 @@
 package cli
 
 import (
-	"github.com/teamwork/mcp/internal/twdesk"
-	"github.com/teamwork/mcp/internal/twprojects"
-	"github.com/teamwork/mcp/internal/twspaces"
-	pkgcli "github.com/teamwork/mcp/pkg/cli"
-	"github.com/teamwork/mcp/pkg/toolsets"
+	"github.com/teamwork/mcp/v2/internal/twdesk"
+	"github.com/teamwork/mcp/v2/internal/twprojects"
+	"github.com/teamwork/mcp/v2/internal/twspaces"
+	pkgcli "github.com/teamwork/mcp/v2/pkg/cli"
+	"github.com/teamwork/mcp/v2/pkg/toolsets"
 )
 
 // NewMethods registers this server's profiles and tool order, then returns a

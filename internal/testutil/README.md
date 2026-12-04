@@ -18,7 +18,7 @@ MCP server from a status code and a canned body.
 ### For Teamwork Projects Tests
 
 ```go
-import "github.com/teamwork/mcp/internal/testutil"
+import "github.com/teamwork/mcp/v2/internal/testutil"
 
 func TestSomething(t *testing.T) {
     mcpServer := testutil.ProjectsMCPServerMock(t, http.StatusOK, []byte(`{"id": 123}`))
@@ -33,7 +33,7 @@ func TestSomething(t *testing.T) {
 ### For Teamwork Desk Tests
 
 ```go
-import "github.com/teamwork/mcp/internal/testutil"
+import "github.com/teamwork/mcp/v2/internal/testutil"
 
 func TestSomething(t *testing.T) {
     mcpServer, cleanup := testutil.DeskMCPServerMock(t, http.StatusOK, []byte(`{"ticket_priority": {"id": 123}}`))
@@ -50,8 +50,8 @@ func TestSomething(t *testing.T) {
 
 ```go
 import (
-    "github.com/teamwork/mcp/pkg/testutil"
-    "github.com/teamwork/mcp/pkg/toolsets"
+    "github.com/teamwork/mcp/v2/pkg/testutil"
+    "github.com/teamwork/mcp/v2/pkg/toolsets"
 )
 
 func TestSomething(t *testing.T) {
